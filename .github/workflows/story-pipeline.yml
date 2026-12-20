@@ -134,6 +134,26 @@ jobs:
           echo "::add-mask::$auth"
           echo "JIRA_BASIC_AUTH=$auth" >> "$GITHUB_ENV"
 
+      # Fail fast: read the story's status straight from Jira with the same token.
+      # Jira refuses (401/403/404)? Stop here, before Claude starts (no Claude usage spent).
+      - name: Check Jira access
+        env:
+          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL || vars.ATLASSIAN_EMAIL }}
+          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+        run: |
+          code=$(curl -sS -o jira-check.json -w '%{http_code}' \
+            -u "${ATLASSIAN_EMAIL}:${ATLASSIAN_API_TOKEN}" \
+            -H "Accept: application/json" \
+            "https://${JIRA_SITE}/rest/api/3/issue/${STORY_ID}?fields=status,summary")
+          if [ "$code" != "200" ]; then
+            echo "::error::Jira refused to read ${STORY_ID} (HTTP $code). Check ATLASSIAN_EMAIL, ATLASSIAN_API_TOKEN and JIRA_BASE_URL, and that this account can open the SCRUM project."
+            head -c 500 jira-check.json; echo
+            exit 1
+          fi
+          status=$(node -e "console.log(JSON.parse(require('fs').readFileSync('jira-check.json','utf8')).fields.status.name)")
+          echo "Jira: ${STORY_ID} is in '${status}'"
+          rm -f jira-check.json
+
       - name: Make the work branch
         run: |
           echo "WORK_BRANCH=auto/${STORY_ID}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
@@ -159,7 +179,7 @@ jobs:
             --mcp-config .github/mcp-ci.json \
             --strict-mcp-config \
             --max-turns 300 \
-            --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Skill,Bash(npx:*),Bash(node:*),Bash(npm:*),mcp__atlassian,mcp__playwright" \
+            --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Skill,Bash(npx:*),Bash(node:*),Bash(npm:*),mcp__atlassian,mcp__atlassian__*,mcp__playwright,mcp__playwright__*" \
             | tee claude-output.txt
 
       - name: Upload test report
