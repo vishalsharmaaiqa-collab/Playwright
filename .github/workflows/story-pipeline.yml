@@ -51,7 +51,9 @@ env:
 
 jobs:
   pipeline:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is 26.04, which Playwright 1.52 does not support.
+    # Move to a newer image only together with a Playwright upgrade.
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       # The story ID comes from outside (Jira). Allow only the form SCRUM-<number>.
