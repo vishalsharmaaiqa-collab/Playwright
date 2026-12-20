@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Write",
+      "Edit",
+      "Glob",
+      "Grep",
+      "Agent",
+      "Skill",
+      "Bash(npx:*)",
+      "Bash(node:*)",
+      "Bash(npm:*)",
+      "Bash(printenv:*)",
+      "mcp__atlassian",
+      "mcp__atlassian__*",
+      "mcp__playwright",
+      "mcp__playwright__*"
+    ]
+  }
+}

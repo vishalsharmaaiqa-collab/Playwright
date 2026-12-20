@@ -164,6 +164,10 @@ jobs:
           # Claude uses this for the "Ready For Test" check, so it does not need its Jira tool for it.
           echo "JIRA_STATUS=${status}" >> "$GITHUB_ENV"
           rm -f jira-check.json
+          # Same facts in a file: Claude and its agents can read a file without asking for permission.
+          mkdir -p .ci
+          node -e "require('fs').writeFileSync('.ci/run.json', JSON.stringify({ci:true, storyId:process.env.STORY_ID, jiraSite:process.env.JIRA_SITE, jiraStatus:process.argv[1]}, null, 2))" "$status"
+          cat .ci/run.json
 
       - name: Make the work branch
         run: |
@@ -171,10 +175,14 @@ jobs:
           git checkout -b "auto/${STORY_ID}-${GITHUB_RUN_NUMBER}"
 
       # Claude Code is started with npx, so it needs no install on the laptop.
+      # Claude runs commands in Git Bash, not PowerShell, so the Bash(...) rules in
+      # .github/claude-ci-settings.json apply. Nobody can approve a command in CI.
       - name: Run the story pipeline (Claude Code)
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_USE_POWERSHELL_TOOL: '0'
+          CLAUDE_CODE_GIT_BASH_PATH: 'C:\Program Files\Git\bin\bash.exe'
         run: |
           # Use only one Claude login: the Pro/Max token if it is set.
           if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then unset ANTHROPIC_API_KEY; fi
@@ -182,8 +190,9 @@ jobs:
 
           This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
           Jira site: ${JIRA_SITE}
-          Jira status of ${STORY_ID}: '${JIRA_STATUS}'. The workflow read it from Jira just now (env var JIRA_STATUS).
-          Use it for the \"Ready For Test\" check. Do not read Jira again for the status.
+          Jira status of ${STORY_ID}: '${JIRA_STATUS}'. The workflow read it from Jira just now.
+          The same is in the file .ci/run.json (field jiraStatus). Use it for the \"Ready For Test\" check,
+          and tell each agent you start to read .ci/run.json too. Do not read Jira again for the status.
           Follow the \"Running in GitHub Actions\" rules in the skills: keep open questions,
           put their ACs on hold, and go on with what is clear.
           Do not run git commands; the workflow commits the files after you finish.
@@ -192,6 +201,7 @@ jobs:
             --mcp-config .github/mcp-ci.json \
             --strict-mcp-config \
             --max-turns 300 \
+            --settings .github/claude-ci-settings.json \
             --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Skill,Bash(npx:*),Bash(node:*),Bash(npm:*),mcp__atlassian,mcp__atlassian__*,mcp__playwright,mcp__playwright__*" \
             | tee claude-output.txt
 

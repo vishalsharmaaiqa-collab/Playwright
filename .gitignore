@@ -21,6 +21,9 @@ storageState*.json
 .env
 .env.*
 
+# GitHub Actions run facts (story ID, Jira status). Made on each run.
+/.ci/
+
 # Claude Code: your own local settings
 .claude/settings.local.json
 
