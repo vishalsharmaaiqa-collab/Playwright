@@ -9,6 +9,7 @@ Jira: story moved to "Ready For Test"
    │  Jira Automation rule sends a web request to GitHub (with the story ID)
    ▼
 GitHub Actions: .github/workflows/story-pipeline.yml
+   │  runs on YOUR Windows laptop (self-hosted runner), which must be on and running
    │  checks out the playwright_bdd branch
    │  runs Claude Code: /story-pipeline <STORY-ID>   (Steps 2 to 5, no questions asked)
    ▼
@@ -25,12 +26,20 @@ or the Jira Automation rule.
 
 ## 1. Workflow file on the default branch
 
-GitHub starts a workflow from outside (Jira) only if the file is on the **default branch** (`main`).
-The workflow still runs the code from `playwright_bdd`.
+GitHub starts a workflow from outside (Jira) only if the file is on the **default branch**.
+- [x] `playwright_bdd` is the default branch: GitHub → Settings → General → Default branch.
 
-Pick one:
-- [ ] Copy only `.github/workflows/story-pipeline.yml` to `main`. Nothing else on `main` changes.
-- [ ] Or make `playwright_bdd` the default branch: GitHub → Settings → General → Default branch.
+## 1b. Runner on your laptop (self-hosted)
+
+The workflow runs on your Windows laptop, not on GitHub's machines.
+- [ ] GitHub → repo → Settings → Actions → Runners → **New self-hosted runner** → **Windows** (x64).
+- [ ] Run the commands GitHub shows, in PowerShell, in a short folder such as `C:\actions-runner`
+  (not inside `E:\Playwright`). Accept the default name and labels (`self-hosted`, `Windows`, `X64`).
+- [ ] Start it: `C:\actions-runner\run.cmd`. Keep that window open. It shows "Listening for Jobs".
+  - Start it as **your own Windows user** (not as a service with another account). It needs your
+    Git Bash, Node.js and npm.
+- [ ] Laptop off or runner stopped? A run waits in GitHub (up to 24 hours) until the runner is back.
+- Private repo only. Never use a self-hosted runner on a public repo.
 
 ## 2. Atlassian: allow API token login for the MCP server
 

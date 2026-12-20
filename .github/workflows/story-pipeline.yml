@@ -51,10 +51,13 @@ env:
 
 jobs:
   pipeline:
-    # Pinned: ubuntu-latest is 26.04, which Playwright 1.52 does not support.
-    # Move to a newer image only together with a Playwright upgrade.
-    runs-on: ubuntu-24.04
+    # Runs on your own Windows laptop (self-hosted runner), not on GitHub's machines.
+    # The runner must be running (C:\actions-runner\run.cmd) when a story moves to Ready For Test.
+    runs-on: [self-hosted, Windows]
     timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash   # Git Bash, so the same commands work as on Linux
     steps:
       # The story ID comes from outside (Jira). Allow only the form SCRUM-<number>.
       # Also stop early, with a clear message, if a secret is missing.
@@ -78,27 +81,24 @@ jobs:
           fi
           echo "Story: $STORY_ID"
 
+      # A fresh copy in the runner's own folder. Your working copy (e.g. E:\Playwright) is not touched.
       - name: Check out the BDD framework
         uses: actions/checkout@v4
         with:
           ref: ${{ env.FRAMEWORK_BRANCH }}
           fetch-depth: 0
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
       # Two browsers: one for the tests (the project's Playwright), one for the Playwright MCP
       # the agent uses to look at the app (the MCP has its own Playwright version).
       # Keep PLAYWRIGHT_MCP_VERSION the same as in .github/mcp-ci.json.
+      # Already installed browsers are reused, so this is quick after the first run.
       - name: Install packages and browsers
         env:
           PLAYWRIGHT_MCP_VERSION: 0.0.88
         run: |
+          node --version
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
           mcp_pw=$(npm view "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" dependencies.playwright)
           echo "Playwright MCP uses playwright@${mcp_pw}"
           npx -y "playwright@${mcp_pw}" install chromium
@@ -127,27 +127,28 @@ jobs:
           echo "WORK_BRANCH=auto/${STORY_ID}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
           git checkout -b "auto/${STORY_ID}-${GITHUB_RUN_NUMBER}"
 
+      # Claude Code is started with npx, so it needs no install on the laptop.
       - name: Run the story pipeline (Claude Code)
-        uses: anthropics/claude-code-action@v1
-        with:
-          # One of these two is needed. Pro/Max subscription: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`).
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          prompt: |
-            /story-pipeline ${{ env.STORY_ID }}
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          # Use only one Claude login: the Pro/Max token if it is set.
+          if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then unset ANTHROPIC_API_KEY; fi
+          prompt="/story-pipeline ${STORY_ID}
 
-            This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
-            Jira site: ${{ env.JIRA_SITE }}
-            Follow the "Running in GitHub Actions" rules in the skills: keep open questions,
-            put their ACs on hold, and go on with what is clear.
-            Do not run git commands; the workflow commits the files after you finish.
-            End with the summary table: story ID, test cases, passed, failed, app bugs, open questions.
-          claude_args: >-
-            --mcp-config .github/mcp-ci.json
-            --strict-mcp-config
-            --max-turns 300
-            --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Skill,Bash(npx:*),Bash(node:*),Bash(npm:*),mcp__atlassian,mcp__playwright"
+          This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
+          Jira site: ${JIRA_SITE}
+          Follow the \"Running in GitHub Actions\" rules in the skills: keep open questions,
+          put their ACs on hold, and go on with what is clear.
+          Do not run git commands; the workflow commits the files after you finish.
+          End with the summary table: story ID, test cases, passed, failed, app bugs, open questions."
+          npx -y @anthropic-ai/claude-code@latest -p "$prompt" \
+            --mcp-config .github/mcp-ci.json \
+            --strict-mcp-config \
+            --max-turns 300 \
+            --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Skill,Bash(npx:*),Bash(node:*),Bash(npm:*),mcp__atlassian,mcp__playwright" \
+            | tee claude-output.txt
 
       - name: Upload test report
         if: always()
@@ -158,10 +159,12 @@ jobs:
             playwright-report/
             reports/
             work/${{ env.STORY_ID }}/
+            claude-output.txt
           if-no-files-found: ignore
           retention-days: 30
 
       # Only the framework folders are committed. Secrets, reports and node_modules are not.
+      # The pull request is opened with curl (GitHub CLI is not needed).
       - name: Commit files and open a pull request
         if: always()
         env:
@@ -176,8 +179,9 @@ jobs:
           fi
           git commit -m "Story pipeline: ${STORY_ID} (run ${GITHUB_RUN_NUMBER})"
           git push origin "$WORK_BRANCH"
-          gh pr create \
-            --base "$FRAMEWORK_BRANCH" \
-            --head "$WORK_BRANCH" \
-            --title "Story pipeline: ${STORY_ID}" \
-            --body "Files made by the story pipeline for ${STORY_ID}. Test report: run ${GITHUB_RUN_NUMBER} → Artifacts. See work/${STORY_ID}/report.md."
+          body="{\"title\":\"Story pipeline: ${STORY_ID}\",\"head\":\"${WORK_BRANCH}\",\"base\":\"${FRAMEWORK_BRANCH}\",\"body\":\"Files made by the story pipeline for ${STORY_ID}. Test report: run ${GITHUB_RUN_NUMBER}, Artifacts. See work/${STORY_ID}/report.md.\"}"
+          curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls" \
+            -d "$body"
