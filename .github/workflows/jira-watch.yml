@@ -45,12 +45,12 @@ jobs:
           "C:\Program Files\Git\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           "C:\Program Files\Git\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
+      # A normal (full) checkout. The runner shares this folder with the Story pipeline,
+      # so a partial ("sparse") checkout here would leave the pipeline without its files.
       - name: Get the watcher script
         uses: actions/checkout@v4
         with:
           ref: playwright_bdd
-          sparse-checkout: scripts/jira-watch.mjs
-          sparse-checkout-cone-mode: false
 
       - name: Check Jira and start new stories
         env:

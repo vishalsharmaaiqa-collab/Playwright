@@ -97,11 +97,24 @@ jobs:
           echo "Story: $STORY_ID"
 
       # A fresh copy in the runner's own folder. Your working copy (e.g. E:\Playwright) is not touched.
+      # The runner keeps one folder per repo for all workflows. Clear any "sparse checkout" left there
+      # by another run, so this checkout gets every file.
+      - name: Clear leftover sparse checkout
+        run: |
+          if [ -d .git ]; then git sparse-checkout disable || true; fi
+
       - name: Check out the BDD framework
         uses: actions/checkout@v4
         with:
           ref: ${{ env.FRAMEWORK_BRANCH }}
           fetch-depth: 0
+
+      - name: Check all files are there
+        run: |
+          git sparse-checkout disable
+          for f in package.json package-lock.json playwright.config.ts .claude/skills/story-pipeline/SKILL.md; do
+            [ -f "$f" ] || { echo "::error::Missing $f after checkout"; exit 1; }
+          done
 
       # Two browsers: one for the tests (the project's Playwright), one for the Playwright MCP
       # the agent uses to look at the app (the MCP has its own Playwright version).
