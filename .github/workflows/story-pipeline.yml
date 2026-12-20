@@ -59,6 +59,18 @@ jobs:
       run:
         shell: bash   # Git Bash, so the same commands work as on Linux
     steps:
+      # Git for Windows is installed but not on the PATH, so the runner finds no bash or git.
+      # Add them for this run only (no change to the laptop's settings). Must be the first step.
+      - name: Put Git Bash and git on the PATH
+        shell: powershell
+        run: |
+          $git = 'C:\Program Files\Git'
+          if (-not (Test-Path "$git\bin\bash.exe")) {
+            Write-Output "::error::Git for Windows not found at $git. Install it from https://git-scm.com/download/win"
+            exit 1
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value "$git\bin", "$git\cmd", "$git\usr\bin"
+
       # The story ID comes from outside (Jira). Allow only the form SCRUM-<number>.
       # Also stop early, with a clear message, if a secret is missing.
       - name: Check story ID and secrets
