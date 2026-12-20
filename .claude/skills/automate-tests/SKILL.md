@@ -14,12 +14,14 @@ Turn the approved test cases into Playwright code.
 ## Steps
 1. Check the story's status in Jira is `Ready For Test`.
    Not? Stop. Tell the user the current status. e.g. "SCRUM-6 is in 'To Do'. Move it to 'Ready For Test' first."
-2. Check line 1 of `review.md` is `Status: APPROVED`. If not, stop and tell the user to finish Step 3.
+2. Check line 1 of `review.md` is `Status: APPROVED`, and `features/<STORY-ID>_<Feature>.feature` exists.
+   If not, stop and tell the user to finish Step 3.
 3. Ask the `automation-engineer` agent to automate the story ID.
 4. Show the user the results and the files created or changed.
 
 ## Write
-- `tests/stories/<STORY-ID>_<Feature>.spec.ts`. e.g. `tests/stories/SCRUM-7_Register.spec.ts`
+- step code: `tests/steps/<STORY-ID>_<Feature>.steps.ts`. e.g. `tests/steps/SCRUM-7_Register.steps.ts`
+  For the scenarios in `features/<STORY-ID>_<Feature>.feature` (written in Step 3). Steps that already have code are reused.
 - page classes in `pages/`. One file per page, shared by stories. e.g. `pages/SCRUM-7_SCRUM-8_RegisterPage.ts`
   Page file already there? Reused, with the new story ID added to its name.
   Max 3 story IDs per page file name. A 4th story gets a new page file that extends the full one.

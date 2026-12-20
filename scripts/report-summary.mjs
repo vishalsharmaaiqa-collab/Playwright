@@ -37,7 +37,9 @@ const rows = [];
 function walk(suite) {
   for (const spec of suite.specs || []) {
     const tagged = (spec.tags || []).some(t => t.replace(/^@/, '') === storyId);
-    if (!tagged && !(spec.file || '').includes(storyId)) continue;
+    // Fallback: file name starts with "<STORY-ID>_". e.g. SCRUM-7_Register.feature.spec.js (not SCRUM-70_...)
+    const fileName = (spec.file || '').split(/[\\/]/).pop();
+    if (!tagged && !fileName.startsWith(`${storyId}_`)) continue;
     for (const t of spec.tests || []) {
       const last = t.results?.[t.results.length - 1] || {};
       const status = t.status === 'flaky' ? 'flaky' : (last.status || 'skipped');

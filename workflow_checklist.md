@@ -4,6 +4,9 @@ For reading only. Not a skill, and not read by the agents.
 The rules the agents follow are in `CLAUDE.md`, `.claude/skills/` and `.claude/agents/`.
 Change a rule there first, then update this file.
 
+This is the **BDD** version (`playwright_bdd` branch). Test cases are also written as Gherkin
+scenarios in a feature file, and step code runs them. The `main` branch has plain Playwright specs.
+
 ## The flow at a glance
 
 ```
@@ -16,10 +19,10 @@ Jira story + story.json
 analysis.json
    │  /create-testcases      (reviewer must say APPROVED)
    ▼
-testcases.csv + review.md
+testcases.csv + feature file + review.md
    │  /automate-tests        (story must be "Ready For Test" in Jira)
    ▼
-spec + page classes
+step code + page classes
    │  /run-tests
    ▼
 report.md + Actual column filled
@@ -67,13 +70,19 @@ report.md + Actual column filled
 - [ ] `work/<STORY-ID>/analysis.json` exists.
 
 **Checks while it runs**
-- [ ] The `test-designer` writes the test cases. The `test-reviewer` checks them. The reviewer never changes them.
+- [ ] The `test-designer` writes the test cases and the feature file. The `test-reviewer` checks both. The reviewer never changes them.
 - [ ] Every test case has: ID (TC-01...), Summary, Type, Priority, Steps, Expected, AC. Actual stays empty.
 - [ ] Type is Positive, Negative or Edge.
 - [ ] Priority follows the guide: High = main purpose, blocks the user, money, data or security. Medium = errors and input checks. Low = rare cases and looks. Not sure → the higher one.
 - [ ] Every AC has at least one test case, unless the AC is on hold (it has an open question).
 - [ ] No test case points to an AC that does not exist. No duplicate IDs.
 - [ ] Only what the story says. Nothing made up.
+- [ ] Feature file `features/<STORY-ID>_<Feature>.feature` matches the CSV:
+  - Line 1 is the story tag. e.g. `@SCRUM-7`. `Feature:` name starts with the story ID.
+  - One scenario per test case, named `TC-01 <Summary>`, tagged `@TC-01 @AC1 @High @Positive`.
+  - Given = Preconditions, When = Steps, Then = Expected. Shared Preconditions go in `Background:`.
+  - Plain words, no code. The same step uses the same words as in other feature files.
+  - Valid Gherkin. The save check runs `bddgen` to confirm it.
 - [ ] Reviewer says CHANGES_NEEDED? The designer fixes it and the reviewer checks again. Max 2 rounds, then it stops and shows you the problems.
 
 **Done when**
@@ -85,22 +94,24 @@ report.md + Actual column filled
 
 **Can start only when BOTH are true** (checked 3 times: by the pipeline, the skill and the agent)
 - [ ] The story is in **Ready For Test** in Jira.
-- [ ] Line 1 of `review.md` is `Status: APPROVED`.
+- [ ] Line 1 of `review.md` is `Status: APPROVED`, and the feature file exists.
 
 Either one not true? It stops and tells you why. e.g. "SCRUM-8 is in 'To Do'. Move it to 'Ready For Test' first."
 
 **Checks while it runs**
 - [ ] The agent opens the app and finds the real buttons and fields. No guessing.
-- [ ] A test case step is not found in the app? The test is skipped with the reason, and one Jira comment is added by itself: "UI page seems not to be updated. Unable to find these steps in the UI: …". This is the only Jira change made without asking you.
+- [ ] The scenario words are not changed. The agent may only add `@skip` / `@slow` tags and a `# reason` line.
+- [ ] A scenario step is not found in the app? The scenario gets `@skip` and a `# Skipped: <reason>` line, and one Jira comment is added by itself: "UI page seems not to be updated. Unable to find these steps in the UI: …". This is the only Jira change made without asking you.
 
 **File and code rules**
-- [ ] Spec: one per story, `tests/stories/<STORY-ID>_<Feature>.spec.ts`. e.g. `SCRUM-7_Register.spec.ts`
-- [ ] Group has the tag: `test.describe('SCRUM-7: ...', { tag: '@SCRUM-7' }, ...)`
-- [ ] Each test name starts with its test case ID. e.g. `TC-01 ...`
-- [ ] Each test checks the Expected of its test case. Checks are never weakened to make a test pass.
+- [ ] Step file: one per story, `tests/steps/<STORY-ID>_<Feature>.steps.ts`. e.g. `SCRUM-7_Register.steps.ts`
+- [ ] `Given` / `When` / `Then` are imported from `./fixtures`.
+- [ ] Each step text has code in one place only. A step already written for another story is reused, not written again.
+- [ ] Steps are short. The work is in the page classes.
+- [ ] Each Then step checks the Expected of its test case. Checks are never weakened to make a test pass.
 - [ ] Page file: one per page, shared by stories. Never copied.
   - Name = the story IDs that use it + the page. e.g. `pages/SCRUM-7_SCRUM-8_RegisterPage.ts`
-  - New story on the same page: reuse the code, add only what is missing, add the story ID to the name, and update the older specs.
+  - New story on the same page: reuse the code, add only what is missing, add the story ID to the name, and update the older step files.
   - Max 3 story IDs in a name. A 4th story gets a new page file that extends the full one.
   - Every page class is added to `pages/POManager.ts`.
 - [ ] Elements found with `getByRole`, `getByLabel`, `getByPlaceholder` or `getByTestId`. No XPath or long CSS.
@@ -109,14 +120,15 @@ Either one not true? It stops and tells you why. e.g. "SCRUM-8 is in 'To Do'. Mo
 - [ ] Passwords and tokens come from env vars, never from code. Test data is in `tests/testdata/`.
 
 **Done when**
-- [ ] The spec loads with no errors. The save check runs `--list` to confirm it.
+- [ ] Every Given / When / Then of the story has step code, and all tests load. The save check runs `bddgen` and `--list` to confirm it.
 
 ---
 
 ## Step 5: Run and report (`/run-tests`)
 
 **Can start when**
-- [ ] The story's spec exists in `tests/stories/`.
+- [ ] The story's step file exists in `tests/steps/`.
+- [ ] Tests run with `npx bddgen && npx playwright test ...`. `bddgen` first turns the feature files into tests.
 
 **Checks while it runs**
 - [ ] Tests run once.
@@ -129,7 +141,7 @@ Either one not true? It stops and tells you why. e.g. "SCRUM-8 is in 'To Do'. Mo
 
 **Done when**
 - [ ] `report.md` has the totals, each test's result and "Why tests failed".
-- [ ] The `Actual` column in `testcases.csv` is filled: Passed = same as Expected, Failed = what really happened, Skipped = "Not run: <reason>".
+- [ ] The `Actual` column in `testcases.csv` is filled: Passed = same as Expected, Failed = what really happened, Skipped = "Not run: <reason>" (from the `# Skipped:` line).
 - [ ] App bugs? You are offered Jira bugs. They are created only if you say yes.
 
 ---
@@ -147,7 +159,7 @@ Set in `playwright.config.ts`. Never raised to make a test pass.
 | Whole run | 15 min |
 
 - [ ] A test that hits a limit is a failure to report, not a reason to re-run.
-- [ ] A slow test gets `test.slow()` (3× time) for that test only.
+- [ ] A slow scenario gets the `@slow` tag (3× time) for that scenario only.
 - [ ] Retries are 0. The run stops after 5 failures.
 
 ---
@@ -175,6 +187,7 @@ Set in `playwright.config.ts`. Never raised to make a test pass.
 | `analysis.json` | has `storyId`, `title`, `summary`; ACs named AC1, AC2, ... |
 | `testcases.csv` | right columns, IDs TC-01..., no duplicates, Type and Priority valid, every AC covered (unless on hold) |
 | `review.md` | line 1 is `Status: APPROVED` or `Status: CHANGES_NEEDED` |
-| `*.spec.ts` | no `waitForTimeout`, has the `@<STORY-ID>` tag, loads without errors |
+| `features/*.feature` | story tag on line 1, `Feature:` starts with the story ID, one scenario per test case (`TC-01 ...`), no extra or missing TC IDs, valid Gherkin |
+| `tests/steps/*.steps.ts` | no `waitForTimeout`, every step of the story has code, no step written twice, loads without errors |
 
 Any error is shown to the agent, which must fix it.

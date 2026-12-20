@@ -6,6 +6,9 @@ node_modules/
 /playwright/.cache/
 /reports/
 
+# BDD: test files made by `npx bddgen` from features/*.feature. Made again on every run.
+/.features-gen/
+
 # Playwright login state (cookies, tokens)
 /playwright/.auth/
 *.auth.json

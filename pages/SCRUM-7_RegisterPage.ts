@@ -117,8 +117,14 @@ export class SCRUM7_RegisterPage {
   }
 
   async chooseLanguage(language: string) {
-    await this.languages.click();
-    await this.page.getByRole('listitem').filter({ hasText: new RegExp(`^\\s*${language}\\s*$`) }).click();
+    const option = this.page.getByRole('listitem').filter({ hasText: new RegExp(`^\\s*${language}\\s*$`) });
+    // Right after the page loads, a click may come before the list is ready and not open it.
+    // Click until the list shows (max 10 s), then pick the language.
+    await expect(async () => {
+      await this.languages.click();
+      await expect(option).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 10_000 });
+    await option.click();
     // Close the language list so it does not cover other fields.
     await this.page.getByRole('heading', { name: 'Register', level: 2 }).click();
   }

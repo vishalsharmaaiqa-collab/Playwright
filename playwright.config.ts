@@ -1,10 +1,23 @@
 import { defineConfig, devices } from '@playwright/test';
 // TypeScript supports importing JSON files directly as modules, 
 //TypeScript automatically parses the JSON and provides you with the parsed object, so you can use it directly in your code.
-import envData from './tests/testdata/env.json'; 
+import envData from './tests/testdata/env.json';
+import { defineBddConfig } from 'playwright-bdd';
+
+// ---- BDD: .feature files + step code → Playwright tests ----
+// `npx bddgen` turns each features/*.feature into a test file in .features-gen/. Run it before `npx playwright test`.
+// missingSteps 'fail-on-run': a story whose step code is not written yet (still in Step 3) does not
+// break the other stories. Its scenarios fail only if run. To list missing steps for one story:
+//   BDD_MISSING_STEPS=fail-on-gen npx bddgen --tags "@SCRUM-7"
+const testDir = defineBddConfig({
+  features: 'features/**/*.feature',
+  steps: 'tests/steps/**/*.ts',
+  outputDir: '.features-gen',
+  missingSteps: process.env.BDD_MISSING_STEPS === 'fail-on-gen' ? 'fail-on-gen' : 'fail-on-run',
+});
 
 export default defineConfig({
-  testDir: './tests',
+  testDir,
 
   // ---- Time limits: a stuck test gives up instead of waiting forever ----
   timeout: 60_000,          // one test: max 60 s, then it fails and the next test runs

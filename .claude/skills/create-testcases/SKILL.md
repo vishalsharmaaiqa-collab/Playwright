@@ -11,8 +11,8 @@ Write test cases for the story, then have them reviewed.
 - **After**: Step 4 `/automate-tests` turns the test cases into Playwright code.
 
 ## Who does what
-- `test-designer` agent writes the test cases.
-- `test-reviewer` agent checks them. It does not change them.
+- `test-designer` agent writes the test cases, and the same test cases as BDD scenarios in a feature file.
+- `test-reviewer` agent checks both. It does not change them.
 
 ## Steps
 1. Ask `test-designer` to write test cases for the story ID.
@@ -28,6 +28,7 @@ Write test cases for the story, then have them reviewed.
 
 ## Write
 - `work/<STORY-ID>/testcases.csv`
+- `features/<STORY-ID>_<Feature>.feature`. e.g. `features/SCRUM-7_Register.feature`
 - `work/<STORY-ID>/review.md`
 
 ## When done

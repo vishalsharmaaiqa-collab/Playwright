@@ -7,11 +7,13 @@ description: Step 5. Run the Playwright tests for one, several or all stories, f
 Run the story's tests, find why any failed, and write the report.
 
 ## Before and after
-- **Before**: Step 4 `/automate-tests` wrote `tests/stories/<STORY-ID>_<Feature>.spec.ts`.
+- **Before**: Step 4 `/automate-tests` wrote `tests/steps/<STORY-ID>_<Feature>.steps.ts`
+  for the scenarios in `features/<STORY-ID>_<Feature>.feature`.
 - **After**: done. App bugs can go to Jira.
 
 ## Steps
-1. Run the tests: `npx playwright test --grep "@<STORY-ID>" --project="QA - Chromium"`
+1. Run the tests: `npx bddgen && npx playwright test --grep "@<STORY-ID>" --project="QA - Chromium"`
+   `bddgen` first turns the feature files into Playwright tests.
    The user can name another browser project.
 2. Make the report: `node scripts/report-summary.mjs <STORY-ID>`
 3. For each failed test, read the error and pick a reason:
@@ -24,7 +26,7 @@ Run the story's tests, find why any failed, and write the report.
 6. In `testcases.csv`, fill `Actual` for each test case:
    - **Passed**: same as Expected. e.g. "Dashboard page opens"
    - **Failed**: what really happened. e.g. "Error 'Server error' shown, dashboard did not open"
-   - **Skipped**: "Not run: <reason>"
+   - **Skipped**: "Not run: <reason>". The reason is the `# Skipped: ...` line above the scenario.
 
 ## Write
 - `work/<STORY-ID>/report.md`

@@ -13,6 +13,10 @@
 //   - testcases.csv   : right columns, IDs like TC-01, no duplicates,
 //                       valid Type and Priority, every AC has a test case
 //   - review.md       : line 1 is "Status: APPROVED" or "Status: CHANGES_NEEDED"
+//   - *.feature       : has the @STORY-ID tag, one scenario per test case
+//                       (named "TC-01 ..."), valid Gherkin
+//   - *.steps.ts      : no waitForTimeout, every Given/When/Then has step code,
+//                       no step defined twice, code compiles
 //   - *.spec.ts       : has the @STORY-ID tag, no waitForTimeout, code compiles
 //   Any other file is skipped.
 //
@@ -148,10 +152,72 @@ function checkSpec() {
   }
 }
 
+// Last lines of a command's output, for error messages.
+const tail = e => `${e.stdout || ''}${e.stderr || ''}`.trim().split(/\r?\n/).slice(-20).join('\n');
+
+// Runs `npx bddgen` for one story. missing = 'fail-on-gen' also reports steps with no step code.
+function bddgen(storyId, missing) {
+  const env = { ...process.env, BDD_MISSING_STEPS: missing };
+  execSync(`npx bddgen --tags "@${storyId}"`, { cwd: root, stdio: 'pipe', timeout: 110000, env });
+}
+
+// features/<STORY-ID>_<Feature>.feature (written in Step 3)
+function checkFeature() {
+  const text = readText(abs);
+  const storyId = path.basename(abs).replace(/\.feature$/, '').split('_')[0];
+  const featureAt = text.search(/^\s*Feature:/m);
+  if (featureAt < 0) { errors.push('No "Feature:" line'); return; }
+  if (!new RegExp(`@${storyId}(\\s|$)`).test(text.slice(0, featureAt))) errors.push(`Add the tag @${storyId} on the line above "Feature:"`);
+  if (!new RegExp(`^\\s*Feature:\\s*${storyId}:`, 'm').test(text)) errors.push(`"Feature:" name must start with "${storyId}:"`);
+
+  // One scenario per test case, named "TC-01 ...".
+  const names = [...text.matchAll(/^\s*Scenario(?: Outline)?:\s*(.*)$/gm)].map(m => m[1].trim());
+  if (!names.length) errors.push('No scenarios found');
+  const ids = [];
+  for (const n of names) {
+    const id = n.match(/^(TC-\d{2,})\s/)?.[1];
+    if (!id) errors.push(`Scenario "${n}" must start with its test case ID. e.g. "TC-01 ..."`);
+    else if (ids.includes(id)) errors.push(`Two scenarios for ${id}`);
+    else ids.push(id);
+  }
+  const csvFile = path.join(root, 'work', storyId, 'testcases.csv');
+  if (fs.existsSync(csvFile)) {
+    const tcIds = parseCsv(readText(csvFile)).slice(1).map(r => (r[0] || '').trim());
+    for (const id of tcIds) if (!ids.includes(id)) errors.push(`${id} is in testcases.csv but has no scenario`);
+    for (const id of ids) if (!tcIds.includes(id)) errors.push(`${id} is not in testcases.csv`);
+  }
+
+  // Gherkin must be valid. Step code may not exist yet (Step 3), so missing steps are fine here.
+  if (!errors.length) {
+    try { bddgen(storyId, 'fail-on-run'); }
+    catch (e) { errors.push(`Feature file is not valid Gherkin:\n${tail(e)}`); }
+  }
+}
+
+// tests/steps/<STORY-ID>_<Feature>.steps.ts (written in Step 4)
+function checkSteps() {
+  const code = readText(abs);
+  if (/waitForTimeout\s*\(/.test(code)) errors.push('Do not use waitForTimeout. Use await expect(...). It waits on its own.');
+  const name = path.basename(abs);
+  if (name === 'fixtures.ts') return;
+  if (!/^[A-Z]+-\d+_.+\.steps\.ts$/.test(name)) { errors.push('Step file name must be <STORY-ID>_<Feature>.steps.ts. e.g. SCRUM-7_Register.steps.ts'); return; }
+  const storyId = name.split('_')[0];
+  if (!fs.readdirSync(path.join(root, 'features')).some(f => f.startsWith(`${storyId}_`) && f.endsWith('.feature'))) return;
+  try {
+    // Every Given/When/Then of the story must have step code, and no step text may be defined twice.
+    bddgen(storyId, 'fail-on-gen');
+    execSync(`npx playwright test --grep "@${storyId}" --list --project="QA - Chromium"`, { cwd: root, stdio: 'pipe', timeout: 110000 });
+  } catch (e) {
+    errors.push(`Step code does not match the feature file, or does not compile:\n${tail(e)}`);
+  }
+}
+
 if (/^work\/[^/]+\/story\.json$/.test(rel)) checkStory();
 else if (/^work\/[^/]+\/analysis\.json$/.test(rel)) checkAnalysis();
 else if (/^work\/[^/]+\/testcases\.csv$/.test(rel)) checkTestCases();
 else if (/^work\/[^/]+\/review\.md$/.test(rel)) checkReview();
+else if (/^features\/.*\.feature$/.test(rel)) checkFeature();
+else if (/^tests\/steps\/.*\.ts$/.test(rel)) checkSteps();
 else if (/^tests\/.*\.spec\.ts$/.test(rel)) checkSpec();
 
 if (errors.length) {
