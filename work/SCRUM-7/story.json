@@ -1,0 +1,16 @@
+{
+  "storyId": "SCRUM-7",
+  "title": "Register the form and submit",
+  "area": "Register",
+  "priority": "",
+  "asA": "visitor",
+  "iWant": "to fill in the register form and submit it",
+  "soThat": "I can register",
+  "acceptanceCriteria": [
+    "User can fill in the register form.",
+    "User can submit the register form."
+  ],
+  "dependencies": [],
+  "notes": [],
+  "jiraUrl": "https://vishalsharmaaiqa.atlassian.net/browse/SCRUM-7"
+}

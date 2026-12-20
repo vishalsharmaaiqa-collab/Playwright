@@ -1,0 +1,17 @@
+{
+  "storyId": "SCRUM-9",
+  "title": "Discover more - open and close the 2nd option",
+  "area": "Discover more",
+  "priority": "",
+  "asA": "visitor",
+  "iWant": "to open the 2nd option under \"Discover more\"",
+  "soThat": "I can read its text in a side panel",
+  "acceptanceCriteria": [
+    "A list with \"Discover more\" is shown, with multiple options under it.",
+    "Opening the 2nd option opens a side panel with text.",
+    "User can close the side panel using the cross button."
+  ],
+  "dependencies": [],
+  "notes": [],
+  "jiraUrl": "https://vishalsharmaaiqa.atlassian.net/browse/SCRUM-9"
+}

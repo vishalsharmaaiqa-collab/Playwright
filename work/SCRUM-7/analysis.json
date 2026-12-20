@@ -1,0 +1,32 @@
+{
+  "storyId": "SCRUM-7",
+  "title": "Register the form and submit",
+  "summary": "A visitor fills in the register form and submits it so that they can register.",
+  "users": ["visitor"],
+  "acceptanceCriteria": [
+    { "id": "AC1", "text": "User can fill in the register form." },
+    { "id": "AC2", "text": "User can submit the register form." }
+  ],
+  "rules": [],
+  "dependencies": [
+    "The register form page exists in the app (App URL in tests/testdata/env.json)."
+  ],
+  "testData": [
+    "Valid registration data for every field on the register form",
+    "A new, unused identity (e.g. email or username) for each run, if the app needs unique values"
+  ],
+  "risks": [
+    "The story does not list the form fields, so tests cannot be written without seeing the form.",
+    "The story does not say what success looks like after submit, so there is no clear Expected result.",
+    "If each registration must be unique, repeat runs need fresh data or cleanup of created accounts."
+  ],
+  "questions": [
+    "AC1: Which fields are on the register form, and which are required?",
+    "AC1: Are there rules for any field (format, min/max length, allowed characters, password rules)?",
+    "AC2: What should happen after a successful submit (message text, redirect page, account created, email sent)?",
+    "AC2: Is the submit button enabled before all required fields are filled?",
+    "AC2: Should we test submit with empty or invalid data? If yes, what errors should show? (Not in the ACs, so not tested unless confirmed.)",
+    "AC2: What happens if the user registers with details that are already registered (e.g. same email)?",
+    "Where is the register form in the app (URL or how to reach it)?"
+  ]
+}

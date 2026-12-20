@@ -1,0 +1,19 @@
+{
+  "valid": {
+    "firstName": "Vishal",
+    "lastName": "Sharma",
+    "address": "12 Test Street, Test City",
+    "emailDomain": "example.com",
+    "phone": "9876543210",
+    "gender": "Male",
+    "hobby": "Cricket",
+    "language": "English",
+    "skill": "Java",
+    "selectCountry": "India",
+    "year": "1990",
+    "month": "May",
+    "day": "15",
+    "photoName": "photo.png"
+  },
+  "changedFirstName": "Rahul"
+}

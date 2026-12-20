@@ -1,0 +1,35 @@
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/reports/
+
+# Playwright login state (cookies, tokens)
+/playwright/.auth/
+*.auth.json
+storageState*.json
+
+# Playwright MCP browser logs and page snapshots
+/.playwright-mcp/
+
+# Secrets: env files with passwords or tokens
+.env
+.env.*
+
+# Claude Code: your own local settings
+.claude/settings.local.json
+
+# Backup copy of the config
+/playwright.config org.ts
+
+# Logs
+*.log
+
+# Editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

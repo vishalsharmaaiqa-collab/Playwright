@@ -1,0 +1,17 @@
+{
+  "storyId": "SCRUM-6",
+  "title": "Skip sign in and open the automation demo site",
+  "area": "Home",
+  "priority": "",
+  "asA": "visitor",
+  "iWant": "to skip sign in",
+  "soThat": "I am taken to the automation demo site",
+  "acceptanceCriteria": [
+    "User can skip sign in.",
+    "After skipping sign in, the user is taken to the automation demo site.",
+    "If any pop-up appears, it is closed."
+  ],
+  "dependencies": [],
+  "notes": [],
+  "jiraUrl": "https://vishalsharmaaiqa.atlassian.net/browse/SCRUM-6"
+}
