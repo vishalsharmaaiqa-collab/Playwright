@@ -186,6 +186,22 @@ jobs:
         run: |
           # Use only one Claude login: the Pro/Max token if it is set.
           if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then unset ANTHROPIC_API_KEY; fi
+          # Claude in -p mode skips the "trust this folder?" question, and then the allow rules
+          # from the project and --settings do not count. User settings do. So this run gets its
+          # own Claude settings folder (your own ~/.claude on the laptop is not used or changed),
+          # with the allow rules as user settings and this work folder marked as trusted.
+          export CLAUDE_CONFIG_DIR="${RUNNER_TEMP}/claude-ci-config"
+          rm -rf "$CLAUDE_CONFIG_DIR"; mkdir -p "$CLAUDE_CONFIG_DIR"
+          cp .github/claude-ci-settings.json "$CLAUDE_CONFIG_DIR/settings.json"
+          node -e "
+            const ws = process.env.GITHUB_WORKSPACE.replace(/\\\\/g, '/');
+            const keys = [ws, ws[0].toLowerCase() + ws.slice(1), ws[0].toUpperCase() + ws.slice(1)];
+            const projects = {};
+            for (const k of keys) projects[k] = { hasTrustDialogAccepted: true };
+            require('fs').writeFileSync(process.env.CLAUDE_CONFIG_DIR + '/.claude.json',
+              JSON.stringify({ hasCompletedOnboarding: true, projects }, null, 2));
+            console.log('Trusted for this run:', [...new Set(keys)].join(', '));
+          "
           prompt="/story-pipeline ${STORY_ID}
 
           This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
