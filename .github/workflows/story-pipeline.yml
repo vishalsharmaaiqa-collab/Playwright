@@ -5,6 +5,7 @@
 # WHEN IT RUNS
 #   - A story is moved to "Ready For Test" in Jira. A Jira Automation rule calls GitHub
 #     with event "story-ready-for-test" and the story ID. See github_actions_setup.md.
+#   - Or the Jira watcher (jira-watch.yml) finds the story in "Ready For Test" and starts this. No Jira rule needed.
 #   - Or by hand: GitHub → Actions → Story pipeline → Run workflow → story ID.
 #
 # WHAT IT DOES
@@ -24,6 +25,8 @@
 #   This file must also be on the default branch for the Jira trigger to work.
 # =====================================================================
 name: Story pipeline
+# The run's name holds the story ID. The Jira watcher (jira-watch.yml) reads it to see which stories already ran.
+run-name: Story pipeline ${{ github.event.client_payload.storyId || inputs.story_id }}
 
 on:
   repository_dispatch:

@@ -1,0 +1,64 @@
+# =====================================================================
+# Jira watcher: every 5 minutes, looks for stories moved to "Ready For Test" in Jira
+# and starts the Story pipeline for each new one. No Jira Automation rule needed.
+# =====================================================================
+# - Uses no Claude usage. Claude starts only in the Story pipeline, once per move.
+# - Changes nothing in Jira. It knows a story already ran from the run names in GitHub
+#   ("Story pipeline SCRUM-6"). Moved back and to "Ready For Test" again? It runs again.
+# - A failed pipeline is not started again by the watcher. Start it by hand.
+# - GitHub's 5 minutes is a minimum: a check can start some minutes late.
+# - Runs on your laptop runner, so it checks only while the runner is on.
+#
+# ON / OFF (GitHub → Settings → Secrets and variables → Actions → Variables):
+#   JIRA_WATCH_START = true   → starts pipelines.
+#   not set (or anything else) → only lists in the log what it would start. Safe to try first.
+#   To stop the watcher completely: Actions → Jira watcher → ⋯ → Disable workflow.
+# Secrets used: ATLASSIAN_EMAIL, ATLASSIAN_API_TOKEN (the same as the Story pipeline).
+# =====================================================================
+name: Jira watcher
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:   # check now, by hand
+
+# One check at a time. A check waiting behind a long pipeline run is replaced by the newest one.
+concurrency:
+  group: jira-watch
+  cancel-in-progress: false
+
+permissions:
+  actions: write    # read past runs and start the Story pipeline
+  contents: read
+
+jobs:
+  watch:
+    runs-on: [self-hosted, Windows]
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Git on PATH
+        shell: powershell
+        run: |
+          "C:\Program Files\Git\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "C:\Program Files\Git\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Get the watcher script
+        uses: actions/checkout@v4
+        with:
+          ref: playwright_bdd
+          sparse-checkout: scripts/jira-watch.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Check Jira and start new stories
+        env:
+          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL || vars.ATLASSIAN_EMAIL }}
+          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+          JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
+          JIRA_PROJECT: SCRUM
+          FRAMEWORK_BRANCH: playwright_bdd
+          GITHUB_TOKEN: ${{ github.token }}
+          START: ${{ vars.JIRA_WATCH_START }}
+        run: node scripts/jira-watch.mjs

@@ -88,6 +88,20 @@ Jira → project SCRUM → Project settings → Automation → Create rule:
     ```
 - [ ] Turn the rule on.
 
+## 5b. Or: GitHub watches Jira (no Jira rule, no step 4 token)
+
+Instead of steps 4 and 5. The workflow `.github/workflows/jira-watch.yml` checks Jira every 5 minutes
+and starts the Story pipeline for each story newly moved to `Ready For Test`.
+- Uses no Claude usage for the checks. Changes nothing in Jira. Uses the Atlassian secrets from step 3.
+- Starts up to 5 minutes (sometimes more) after the move, and only while the laptop runner is on.
+- Each move starts one run. A failed run is not started again: start it by hand.
+
+Turn it on:
+- [ ] First, try it: Actions → Jira watcher → Run workflow. The log lists what it **would** start. Nothing is started.
+- [ ] Looks right? Settings → Secrets and variables → Actions → **Variables** → New: `JIRA_WATCH_START` = `true`.
+- [ ] To stop it: delete that variable, or Actions → Jira watcher → ⋯ → Disable workflow.
+- [ ] Use one way only: watcher or Jira rule. Not both.
+
 ## 6. Test it
 
 - [ ] By hand first: GitHub → Actions → Story pipeline → Run workflow → story ID e.g. `SCRUM-6`.
