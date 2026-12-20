@@ -15,7 +15,8 @@
 #      into playwright_bdd. Nothing is merged without your review.
 #
 # SECRETS (GitHub → Settings → Secrets and variables → Actions)
-#   Secrets:  ANTHROPIC_API_KEY, ATLASSIAN_API_TOKEN
+#   Secrets:  CLAUDE_CODE_OAUTH_TOKEN (Pro/Max, from `claude setup-token`) or ANTHROPIC_API_KEY (paid API),
+#             ATLASSIAN_API_TOKEN
 #   Secret or variable:  ATLASSIAN_EMAIL, JIRA_BASE_URL (e.g. https://vishalsharmaaiqa.atlassian.net)
 #
 # NOTE: GitHub runs a workflow started from outside (Jira) only from the default branch.
@@ -57,10 +58,12 @@ jobs:
       - name: Check story ID and secrets
         env:
           HAS_ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          HAS_CLAUDE_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
           HAS_ATLASSIAN_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN != '' }}
         run: |
           missing=""
-          [ "$HAS_ANTHROPIC_KEY" = "true" ] || missing="$missing ANTHROPIC_API_KEY"
+          # Claude login: a Pro/Max subscription token (CLAUDE_CODE_OAUTH_TOKEN) or an API key (ANTHROPIC_API_KEY).
+          [ "$HAS_CLAUDE_OAUTH" = "true" ] || [ "$HAS_ANTHROPIC_KEY" = "true" ] || missing="$missing CLAUDE_CODE_OAUTH_TOKEN(or ANTHROPIC_API_KEY)"
           [ "$HAS_ATLASSIAN_TOKEN" = "true" ] || missing="$missing ATLASSIAN_API_TOKEN"
           if [ -n "$missing" ]; then
             echo "::error::Missing secrets:$missing (GitHub → Settings → Secrets and variables → Actions)"
@@ -124,6 +127,8 @@ jobs:
       - name: Run the story pipeline (Claude Code)
         uses: anthropics/claude-code-action@v1
         with:
+          # One of these two is needed. Pro/Max subscription: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`).
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |

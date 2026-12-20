@@ -45,7 +45,8 @@ GitHub → repo → Settings → Secrets and variables → Actions → New repos
 
 | Name | Where | Value |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | **Secret** | Claude API key (console.anthropic.com) |
+| `CLAUDE_CODE_OAUTH_TOKEN` | **Secret** | Claude Pro/Max login for CI. Make it on your PC: `claude setup-token` |
+| `ANTHROPIC_API_KEY` | **Secret** (only instead of the one above) | Claude API key from platform.claude.com. Needs bought API credits. |
 | `ATLASSIAN_API_TOKEN` | **Secret** (never a variable: variables are not hidden) | the API token from step 2 |
 | `ATLASSIAN_EMAIL` | Secret or variable | email of the Atlassian account from step 2 |
 | `JIRA_BASE_URL` | Secret or variable | e.g. `https://vishalsharmaaiqa.atlassian.net` |
