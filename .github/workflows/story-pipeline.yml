@@ -128,7 +128,16 @@ jobs:
             exit 1
           fi
           # Jira site for the agents, e.g. vishalsharmaaiqa.atlassian.net (from https://vishalsharmaaiqa.atlassian.net)
-          site="${JIRA_BASE_URL#https://}"; site="${site#http://}"; site="${site%%/*}"
+          # Spaces and line breaks from pasting are removed. Empty? Use the site from CLAUDE.md.
+          site=$(printf '%s' "$JIRA_BASE_URL" | tr -d '[:space:]')
+          site="${site#https://}"; site="${site#http://}"; site="${site%%/*}"
+          [ -z "$site" ] && site="vishalsharmaaiqa.atlassian.net"
+          if ! printf '%s' "$site" | grep -Eq '^[A-Za-z0-9-]+\.atlassian\.net$'; then
+            echo "::error::JIRA_BASE_URL is not a Jira Cloud address (${#site} characters after cleanup). Expected e.g. https://vishalsharmaaiqa.atlassian.net"
+            exit 1
+          fi
+          # Not a secret: print it so the log shows which site is used (GitHub shows *** if it matches a secret).
+          echo "Jira site: $site"
           echo "JIRA_SITE=$site" >> "$GITHUB_ENV"
           auth=$(printf '%s:%s' "$ATLASSIAN_EMAIL" "$ATLASSIAN_API_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
