@@ -161,6 +161,8 @@ jobs:
           fi
           status=$(node -e "console.log(JSON.parse(require('fs').readFileSync('jira-check.json','utf8')).fields.status.name)")
           echo "Jira: ${STORY_ID} is in '${status}'"
+          # Claude uses this for the "Ready For Test" check, so it does not need its Jira tool for it.
+          echo "JIRA_STATUS=${status}" >> "$GITHUB_ENV"
           rm -f jira-check.json
 
       - name: Make the work branch
@@ -180,6 +182,8 @@ jobs:
 
           This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
           Jira site: ${JIRA_SITE}
+          Jira status of ${STORY_ID}: '${JIRA_STATUS}'. The workflow read it from Jira just now (env var JIRA_STATUS).
+          Use it for the \"Ready For Test\" check. Do not read Jira again for the status.
           Follow the \"Running in GitHub Actions\" rules in the skills: keep open questions,
           put their ACs on hold, and go on with what is clear.
           Do not run git commands; the workflow commits the files after you finish.

@@ -14,6 +14,7 @@ Turn the approved test cases into Playwright code.
 ## Steps
 1. Check the story's status in Jira is `Ready For Test`.
    Not? Stop. Tell the user the current status. e.g. "SCRUM-6 is in 'To Do'. Move it to 'Ready For Test' first."
+   In GitHub Actions (env var `CI` = `true`): the status is in env var `JIRA_STATUS`. Use it, do not read Jira.
 2. Check line 1 of `review.md` is `Status: APPROVED`, and `features/<STORY-ID>_<Feature>.feature` exists.
    If not, stop and tell the user to finish Step 3.
 3. Ask the `automation-engineer` agent to automate the story ID.

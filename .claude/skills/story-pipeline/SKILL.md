@@ -23,6 +23,8 @@ Step 5 always runs.
 ## Running in GitHub Actions (no user)
 Env var `CI` is `true`: nobody can answer. Never ask. Each step's "Running in GitHub Actions" rules apply.
 Started because the story moved to `Ready For Test`, but still check the Jira status in Step 4, as always.
+The workflow reads the status from Jira before Claude starts and puts it in env var `JIRA_STATUS`.
+Use that value for the check. Do not read Jira again for it.
 
 ## Steps
 1. **Analyze story**: follow `.claude/skills/analyze-story/SKILL.md`.

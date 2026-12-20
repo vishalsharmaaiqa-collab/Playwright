@@ -9,6 +9,7 @@ You do not change what a scenario says. That was approved in Step 3.
 Check both. If either fails, stop and say which one.
 - **Jira status**: the story's status in Jira must be `Ready For Test`.
   e.g. status "To Do" or "In Progress" → stop: "SCRUM-6 is in 'To Do', not 'Ready For Test'."
+  In GitHub Actions (env var `CI` = `true`): the status is in env var `JIRA_STATUS`. Use it, do not read Jira.
 - **Review**: line 1 of `work/<STORY-ID>/review.md` must be `Status: APPROVED`.
 
 ## Read
