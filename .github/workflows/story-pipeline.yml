@@ -1,5 +1,6 @@
 # =====================================================================
 # Story pipeline: runs /story-pipeline (Steps 2 to 5) for one Jira story
+# Default branch: playwright_bdd (GitHub runs this file from the default branch)
 # =====================================================================
 # WHEN IT RUNS
 #   - A story is moved to "Ready For Test" in Jira. A Jira Automation rule calls GitHub
