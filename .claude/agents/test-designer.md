@@ -51,6 +51,20 @@ Not sure? Pick the higher one.
 - Expected says exactly what is seen. Not "works correctly".
 - Write only what the story asks for.
 
+## No duplicates
+- No two test cases check the same thing.
+  e.g. TC-04 Expected "No new tab, and the Register page is shown" already covers TC-03 "Register page is shown".
+  Then TC-04 checks only "No new tab", or TC-03 is not needed.
+- Same Preconditions and Steps, only a different Expected? Make it one test case, with both in Expected.
+  e.g. "Close the pop-up" → Expected "No pop-up is shown, and the Register page is still shown".
+
+## Expected can fail
+If the app is wrong, the test must fail. Expected says something definite.
+- Not: "If a pop-up is shown, close it". When no pop-up shows, there is nothing to check.
+- Yes: "A pop-up is shown after skipping sign in. Clicking its X closes it."
+- The story does not say when it appears or how it closes? Do not guess. Mark Expected "(to be confirmed)" and
+  name it in your summary, so it can be asked as a question.
+
 ## Then write the feature file (BDD)
 Write the same test cases as Gherkin scenarios. The CSV and the feature file must always match.
 - **File**: `features/<STORY-ID>_<Feature>.feature`. Feature = one word for what the story is about. e.g. `features/SCRUM-7_Register.feature`
@@ -63,6 +77,8 @@ Write the same test cases as Gherkin scenarios. The CSV and the feature file mus
 - **Plain words**, as the user sees it. No CSS, no code. e.g. `When I submit the register form`, not `When I click #submitbtn`
 - **Same words for the same step**, in this story and in other stories' feature files. Look in `features/` first and reuse
   a step that is already written. e.g. `Given I open the register form`, not `Given the register page is open`
+- **One action, one wording**: the same action uses the same words as Given and as When.
+  e.g. `Given I skip sign in` and `When I skip sign in`. Not also `Given I have skipped sign in`.
 - **No test data in the steps** unless it is the point of the test. Data lives in `tests/testdata/`.
 
 ```gherkin

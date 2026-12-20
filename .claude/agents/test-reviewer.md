@@ -16,10 +16,15 @@ You check the test cases against the story. You do not change them. You only rep
 3. **Unclear**: steps are easy to follow. Expected says exactly what is seen.
 4. **Priority**: matches the Priority rules in the test-designer agent.
 5. **Duplicates**: no two test cases check the same thing.
-6. **Feature file**: matches the CSV.
+   - One test case's Expected already has another's in it. e.g. TC-04 "No new tab, and Register page shown" covers TC-03.
+   - Same Preconditions and Steps, only a different Expected. They should be one test case.
+6. **Can it fail**: if the app is wrong, the test case fails. Expected says something definite.
+   e.g. problem: TC-07 "If a pop-up is shown, close it". With no pop-up there is nothing to check, so it always passes.
+7. **Feature file**: matches the CSV.
    - One scenario per test case, named `TC-01 ...`, with the right `@AC`, Priority and Type tags.
    - Given / When / Then say the same as Preconditions / Steps / Expected. Nothing added, nothing left out.
    - Plain words, no CSS or code. Same words as other feature files for the same step.
+   - One action, one wording. e.g. not both `I skip sign in` and `I have skipped sign in`.
    Problems go under "Other problems". e.g. "TC-03 scenario: Then does not check that the other fields keep their values."
 
 ## Write
