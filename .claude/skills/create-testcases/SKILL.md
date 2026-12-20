@@ -26,6 +26,10 @@ Write test cases for the story, then have them reviewed.
    - how many test cases per Type and per Priority
    - which test cases cover each AC
 
+## Running in GitHub Actions (no user)
+Env var `CI` is `true`? Do not ask anything. Still not approved after 2 times? Stop this story, list the problems
+in the run summary, and go on with the other stories.
+
 ## Write
 - `work/<STORY-ID>/testcases.csv`
 - `features/<STORY-ID>_<Feature>.feature`. e.g. `features/SCRUM-7_Register.feature`

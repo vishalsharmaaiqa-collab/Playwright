@@ -37,7 +37,7 @@ export default defineConfig({
     actionTimeout: 15_000,      // one click / fill / select: max 15 s
     navigationTimeout: 30_000,  // one page load: max 30 s
    // trace: 'on-first-retry',
-    headless: false,  // Set this to false to run the browser in headed mode
+    headless: !!process.env.CI,  // on your PC: browser window shown. In GitHub Actions (CI=true): no window.
   },
 
   // Projects setup for different browsers

@@ -1,0 +1,93 @@
+# GitHub Actions setup: story moves to "Ready For Test" → pipeline runs
+
+For reading only. Not read by the agents.
+
+## How it works
+
+```
+Jira: story moved to "Ready For Test"
+   │  Jira Automation rule sends a web request to GitHub (with the story ID)
+   ▼
+GitHub Actions: .github/workflows/story-pipeline.yml
+   │  checks out the playwright_bdd branch
+   │  runs Claude Code: /story-pipeline <STORY-ID>   (Steps 2 to 5, no questions asked)
+   ▼
+Results
+   - Test report: the run's "Artifacts"
+   - New files (analysis, test cases, feature, steps, pages, report): a pull request
+     from branch auto/<STORY-ID>-<run> into playwright_bdd. You review before merging.
+```
+
+Never put a token or password in any file in this repo. They go only into GitHub secrets
+or the Jira Automation rule.
+
+---
+
+## 1. Workflow file on the default branch
+
+GitHub starts a workflow from outside (Jira) only if the file is on the **default branch** (`main`).
+The workflow still runs the code from `playwright_bdd`.
+
+Pick one:
+- [ ] Copy only `.github/workflows/story-pipeline.yml` to `main`. Nothing else on `main` changes.
+- [ ] Or make `playwright_bdd` the default branch: GitHub → Settings → General → Default branch.
+
+## 2. Atlassian: allow API token login for the MCP server
+
+In CI there is no browser, so the Atlassian MCP logs in with an API token.
+- [ ] An org admin turns it on: Atlassian Administration → Rovo → Rovo MCP server → Authentication → API token.
+- [ ] Make an API token: https://id.atlassian.com/manage-profile/security/api-tokens
+  Use an account that can read SCRUM stories and add comments.
+
+## 3. GitHub secrets
+
+GitHub → repo → Settings → Secrets and variables → Actions → New repository secret:
+
+| Name | Value |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude API key (console.anthropic.com) |
+| `JIRA_EMAIL` | email of the Atlassian account from step 2 |
+| `JIRA_API_TOKEN` | the API token from step 2 |
+
+- [ ] GitHub → Settings → Actions → General → Workflow permissions:
+  "Read and write permissions" and "Allow GitHub Actions to create and approve pull requests".
+
+## 4. GitHub token for Jira
+
+Jira needs a token to start the workflow.
+- [ ] GitHub → your profile → Settings → Developer settings → Fine-grained tokens → Generate new token.
+  - Repository access: only this repo.
+  - Permissions: **Contents: Read and write** (needed to start a workflow). Nothing else.
+  - Set an expiry date, and renew it before it ends.
+
+## 5. Jira Automation rule
+
+Jira → project SCRUM → Project settings → Automation → Create rule:
+- [ ] **Trigger**: Work item transitioned. To status: `Ready For Test`.
+- [ ] **Condition**: Work item fields condition: Work type equals `Story`.
+- [ ] **Action**: Send web request
+  - URL: `https://api.github.com/repos/<owner>/<repo>/dispatches`
+  - Method: `POST`
+  - Headers (mark Authorization as hidden):
+    - `Accept`: `application/vnd.github+json`
+    - `Authorization`: `Bearer <token from step 4>`
+  - Web request body: Custom data
+    ```json
+    { "event_type": "story-ready-for-test", "client_payload": { "storyId": "{{issue.key}}" } }
+    ```
+- [ ] Turn the rule on.
+
+## 6. Test it
+
+- [ ] By hand first: GitHub → Actions → Story pipeline → Run workflow → story ID e.g. `SCRUM-6`.
+- [ ] Then move a story to "Ready For Test" in Jira and check a run starts in GitHub → Actions.
+
+## What happens in CI (no person to ask)
+
+- Questions about business rules are not asked. They stay in `analysis.json`, their ACs are put on hold,
+  and the run goes on with what is clear. They are listed in the run summary.
+- Automation still checks that the story is in `Ready For Test`.
+- App bugs are listed in the summary. No Jira bugs are created.
+- The only Jira change is the "UI page seems not to be updated" comment, as on your PC.
+- A story with test cases already approved starts at Step 4 (steps already done are skipped).
+- Time limits are the same as on your PC. The whole run stops after 60 minutes.

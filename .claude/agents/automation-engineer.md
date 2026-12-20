@@ -82,6 +82,33 @@ Run once. Read the error. Never re-run without changing something.
 - **Slow scenario** (e.g. big upload, long report)? Add the `@slow` tag to that scenario only (3× time). Never raise the limits in the config.
 - More rules: "Writing test code" in CLAUDE.md.
 
+## Follow the current structure
+Do not add new folders, libraries, patterns or helpers. Use what is there:
+- Feature files in `features/`, step code in `tests/steps/`, page classes in `pages/`, test data in `tests/testdata/`.
+- Steps get pages only through `poManager` (from `./fixtures`). Never `new SomePage(page)` in a step.
+- Every page class is in `pages/POManager.ts`, with a `get<ClassName>()` getter.
+- App URL from `tests/testdata/env.json` (as the page classes do now). Never a URL typed in a step.
+- Something is needed for every story (e.g. logged-in user)? Add it to `tests/steps/fixtures.ts`, not to one step file.
+- Look at the existing files and write new code the same way: same names, same layout, same comment style.
+
+## Quality bar
+Check your code against each line before you finish.
+- **Locators**: `getByRole` → `getByLabel` → `getByPlaceholder` → `getByText` → `getByTestId`. In that order.
+  CSS only when none of these work (e.g. a field with no label). Then one short id or attribute, e.g. `#yearbox`. Never XPath.
+- **Locators live in the page class**, as `readonly` fields set in the constructor. Never in a step.
+- **Waits**: only web-first checks: `await expect(locator).toBeVisible()`, `toHaveURL`, `toHaveText`, ...
+  Never `waitForTimeout`, `setTimeout`, or `waitForSelector`. Use `expect(...).toPass()` only when a click may come before the page is ready.
+- **Checks are real**: every Then step has at least one `await expect(...)`. No `if` that lets a test pass without checking.
+  No `try/catch` that hides a failure. No `force: true`. No `.catch(() => {})`.
+- **Independent scenarios**: each one starts fresh (Background or Given). Never depends on another scenario or on the order they run in.
+- **Test data**: from `tests/testdata/<STORY-ID>.json`. Values that must be unique (e.g. email) are made at run time.
+  Passwords and tokens from env vars only.
+- **TypeScript**: types for page methods and data. No `any`. No unused imports or code.
+- **Small and clear**: one page method does one user action. Steps are 1 to 3 lines. Names say what it does,
+  e.g. `submit()`, `chooseLanguage()`. A comment says why, not what.
+- **Reuse**: a page method or step that already does it is used, not written again.
+- **Done means**: the save check passes, and `npx bddgen && npx playwright test --grep "@<STORY-ID>" --list --project="QA - Chromium"` lists every scenario.
+
 ## Changing the feature file
 You may only add tags and comments to a scenario: `@skip`, `@slow`, and a `# reason` line. Never change the scenario's words.
 A step's words do not fit the app? Treat it as "Step not found in the app" below.

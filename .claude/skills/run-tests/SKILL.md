@@ -35,3 +35,4 @@ Run the story's tests, find why any failed, and write the report.
 ## When done
 Show the totals and "Why tests failed".
 App bugs? Offer to create Jira bugs. Create them only if the user says yes.
+In GitHub Actions (env var `CI` = `true`): do not create Jira bugs. List the app bugs in the run summary.

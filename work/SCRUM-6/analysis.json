@@ -1,0 +1,33 @@
+{
+  "storyId": "SCRUM-6",
+  "title": "Skip sign in and open the automation demo site",
+  "summary": "A visitor skips sign in and is taken to the automation demo site. Any pop-up that appears is closed.",
+  "users": ["visitor"],
+  "acceptanceCriteria": [
+    { "id": "AC1", "text": "User can skip sign in." },
+    { "id": "AC2", "text": "After skipping sign in, the user is taken to the automation demo site." },
+    { "id": "AC3", "text": "If any pop-up appears, it is closed." }
+  ],
+  "rules": [
+    "AC1: The user skips sign in by clicking the 'Skip Sign In' button on the home page.",
+    "AC2: The demo site opens in the same tab.",
+    "AC2: The user is on the automation demo site when the URL ends with 'Register.html' and the 'Register' heading is shown.",
+    "AC3: Any pop-up (e.g. an ad) that appears on the page after skipping sign in is closed with its close (X) button, and is then no longer shown.",
+    "AC3: If no pop-up appears, there is nothing to close and the check passes."
+  ],
+  "dependencies": [
+    "The sign in page with a way to skip sign in exists in the app (App URL in tests/testdata/env.json).",
+    "The automation demo site page exists and is reachable after skipping sign in."
+  ],
+  "testData": [
+    "App URL from tests/testdata/env.json",
+    "No user account needed (visitor skips sign in)"
+  ],
+  "risks": [
+    "The story does not say how to skip sign in (button, link, text), so the step cannot be written without seeing the page.",
+    "The story does not say how to know the user is on the automation demo site (URL, title, heading), so there is no clear Expected result.",
+    "Pop-ups may appear only sometimes, or at different times, so the test must handle both 'pop-up shown' and 'no pop-up'.",
+    "The story does not say what pop-ups can appear or how to close them."
+  ],
+  "questions": []
+}

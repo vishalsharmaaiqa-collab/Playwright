@@ -85,7 +85,8 @@ How to run them:
   - the story's status in Jira is `Ready For Test`
   - line 1 of `work/<STORY-ID>/review.md` is `Status: APPROVED` (written by `test-reviewer`)
 - Write only what the story says. Every test case links to an AC.
-- Not clear? Stop and ask the user.
+- Not clear? Stop and ask the user. Ask only about business rules (what is tested), never how to do it in the app.
+  In GitHub Actions (env var `CI` = `true`) nobody can answer: do not ask. Keep the question, put its AC on hold, go on.
 - Ask before creating or changing anything in Jira.
   One exception: `automation-engineer` adds a "UI page seems not to be updated" comment by itself when a step is not found in the app.
 - A check runs each time a file in `work/` or `tests/` is saved. Fix every error it shows.
@@ -117,6 +118,8 @@ How to run them:
 - **Skip a scenario**: `@skip` tag plus a `# Skipped: <reason>` line above it. Never change the scenario's words.
 - **Test data**: in `tests/testdata/`. Passwords and tokens come from env vars, never from code.
 - **Checks**: each test checks the Expected of its test case. Never weaken a check to make a test pass.
+- **Structure and quality**: follow the current structure, add no new patterns or libraries. Full list in the
+  `automation-engineer` agent: "Follow the current structure" and "Quality bar".
 
 ## Commands
 - Run one story's tests: `npx bddgen && npx playwright test --grep "@<STORY-ID>" --project="QA - Chromium"`

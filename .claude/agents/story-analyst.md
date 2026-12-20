@@ -26,9 +26,22 @@ You read one story and write down what must be tested.
 
 Empty list? Write `[]`.
 
+## Which questions to ask
+Ask only when the answer changes **what** is tested: what result is right, or what makes the test pass or fail.
+- **Ask** (business rules): limits, messages, what happens after an action, who may do what.
+  e.g. "AC2: After submit, which message is shown?", "AC1: Is the email case sensitive?"
+- **Do not ask** how to do it in the app. The `automation-engineer` finds that in the app in Step 4.
+  - Button or link names. e.g. not "What is the exact text of the skip button?"
+  - How to check a page is open. Use the page the story names: its URL and heading.
+  - Same tab or new tab, how to close a pop-up, field names, element IDs.
+  - Write these as a short rule instead, in the story's words. e.g. "AC2: The automation demo site page is shown."
+- **Do not ask** what the story already says, or what a normal user would expect.
+  e.g. "If no pop-up appears, there is nothing to close" is not a question.
+- Few questions is good. No question is fine.
+
 ## Keep it simple
 - Copy ACs as written. Do not add new ones.
-- Not clear? Do not guess. Write a question.
+- Not clear about a business rule? Do not guess. Write a question.
 
 ## When done
 Give a short summary and the list of questions.

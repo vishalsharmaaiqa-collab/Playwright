@@ -18,6 +18,12 @@ Read the story and write down what to test.
    - Remove the question.
 4. User can't answer? Keep the question. Tell the user that AC will not be tested yet.
 
+## Running in GitHub Actions (no user)
+Env var `CI` is `true`? Nobody can answer. Do not ask.
+- Keep the questions in `analysis.json`. Their ACs are on hold: not tested yet.
+- Go on to the next step with what is clear.
+- List the open questions in the run summary, so someone can answer them later.
+
 ## Write
 `work/<STORY-ID>/analysis.json`
 

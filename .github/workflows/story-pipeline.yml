@@ -1,0 +1,149 @@
+# =====================================================================
+# Story pipeline: runs /story-pipeline (Steps 2 to 5) for one Jira story
+# =====================================================================
+# WHEN IT RUNS
+#   - A story is moved to "Ready For Test" in Jira. A Jira Automation rule calls GitHub
+#     with event "story-ready-for-test" and the story ID. See github_actions_setup.md.
+#   - Or by hand: GitHub → Actions → Story pipeline → Run workflow → story ID.
+#
+# WHAT IT DOES
+#   1. Checks out the playwright_bdd branch (the BDD framework).
+#   2. Runs Claude Code with /story-pipeline <STORY-ID>. Nobody can answer questions here,
+#      so open questions are kept and their ACs are put on hold (see the skills).
+#   3. Uploads the test report.
+#   4. Puts the new files on a branch "auto/<STORY-ID>-<run>" and opens a pull request
+#      into playwright_bdd. Nothing is merged without your review.
+#
+# SECRETS (GitHub → Settings → Secrets and variables → Actions)
+#   ANTHROPIC_API_KEY, JIRA_EMAIL, JIRA_API_TOKEN
+#
+# NOTE: GitHub runs a workflow started from outside (Jira) only from the default branch.
+#   This file must also be on the default branch for the Jira trigger to work.
+# =====================================================================
+name: Story pipeline
+
+on:
+  repository_dispatch:
+    types: [story-ready-for-test]
+  workflow_dispatch:
+    inputs:
+      story_id:
+        description: 'Story ID, e.g. SCRUM-6'
+        required: true
+
+# One run per story at a time. A second trigger for the same story waits.
+concurrency:
+  group: story-pipeline-${{ github.event.client_payload.storyId || inputs.story_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+env:
+  FRAMEWORK_BRANCH: playwright_bdd
+  STORY_ID: ${{ github.event.client_payload.storyId || inputs.story_id }}
+  CI: 'true'
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # The story ID comes from outside (Jira). Allow only the form SCRUM-<number>.
+      - name: Check story ID
+        run: |
+          if ! [[ "$STORY_ID" =~ ^SCRUM-[0-9]+$ ]]; then
+            echo "::error::Story ID '$STORY_ID' is not like SCRUM-6"
+            exit 1
+          fi
+          echo "Story: $STORY_ID"
+
+      - name: Check out the BDD framework
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.FRAMEWORK_BRANCH }}
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packages and browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      # Atlassian MCP login with an API token (no browser login in CI).
+      - name: Jira login for MCP
+        env:
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+        run: |
+          if [ -z "$JIRA_EMAIL" ] || [ -z "$JIRA_API_TOKEN" ]; then
+            echo "::error::Secrets JIRA_EMAIL and JIRA_API_TOKEN are needed"
+            exit 1
+          fi
+          auth=$(printf '%s:%s' "$JIRA_EMAIL" "$JIRA_API_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          echo "JIRA_BASIC_AUTH=$auth" >> "$GITHUB_ENV"
+
+      - name: Make the work branch
+        run: |
+          echo "WORK_BRANCH=auto/${STORY_ID}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          git checkout -b "auto/${STORY_ID}-${GITHUB_RUN_NUMBER}"
+
+      - name: Run the story pipeline (Claude Code)
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            /story-pipeline ${{ env.STORY_ID }}
+
+            This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
+            Follow the "Running in GitHub Actions" rules in the skills: keep open questions,
+            put their ACs on hold, and go on with what is clear.
+            Do not run git commands; the workflow commits the files after you finish.
+            End with the summary table: story ID, test cases, passed, failed, app bugs, open questions.
+          claude_args: >-
+            --mcp-config .github/mcp-ci.json
+            --strict-mcp-config
+            --max-turns 300
+            --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Skill,Bash(npx:*),Bash(node:*),Bash(npm:*),mcp__atlassian,mcp__playwright"
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ env.STORY_ID }}-${{ github.run_number }}
+          path: |
+            playwright-report/
+            reports/
+            work/${{ env.STORY_ID }}/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # Only the framework folders are committed. Secrets, reports and node_modules are not.
+      - name: Commit files and open a pull request
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add -- work features tests/steps tests/testdata pages
+          if git diff --cached --quiet; then
+            echo "No new or changed files."
+            exit 0
+          fi
+          git commit -m "Story pipeline: ${STORY_ID} (run ${GITHUB_RUN_NUMBER})"
+          git push origin "$WORK_BRANCH"
+          gh pr create \
+            --base "$FRAMEWORK_BRANCH" \
+            --head "$WORK_BRANCH" \
+            --title "Story pipeline: ${STORY_ID}" \
+            --body "Files made by the story pipeline for ${STORY_ID}. Test report: run ${GITHUB_RUN_NUMBER} → Artifacts. See work/${STORY_ID}/report.md."

@@ -9,7 +9,20 @@ It does not create stories in Jira. That is `/create-story`, run on its own.
 
 ## Before you start
 `work/<STORY-ID>/story.json` must exist (made by `/create-story`).
-Missing? Stop. Tell the user: "SCRUM-11 is not in Jira yet. Run `/create-story` first."
+Missing? Look for the story in Jira.
+- Not in Jira: stop. Tell the user: "SCRUM-11 is not in Jira yet. Run `/create-story` first."
+- In Jira (e.g. made there by hand): read it and write `story.json` from it. Nothing is changed in Jira.
+
+## Skip steps already done
+Start at the first step that is not done yet. e.g. test cases already approved → start at Step 4.
+- Step 2 done: `analysis.json` exists.
+- Step 3 done: line 1 of `review.md` is `Status: APPROVED`, and the feature file exists.
+- Step 4 done: `tests/steps/<STORY-ID>_<Feature>.steps.ts` exists.
+Step 5 always runs.
+
+## Running in GitHub Actions (no user)
+Env var `CI` is `true`: nobody can answer. Never ask. Each step's "Running in GitHub Actions" rules apply.
+Started because the story moved to `Ready For Test`, but still check the Jira status in Step 4, as always.
 
 ## Steps
 1. **Analyze story**: follow `.claude/skills/analyze-story/SKILL.md`.
