@@ -15,7 +15,8 @@
 #      into playwright_bdd. Nothing is merged without your review.
 #
 # SECRETS (GitHub → Settings → Secrets and variables → Actions)
-#   ANTHROPIC_API_KEY, JIRA_EMAIL, JIRA_API_TOKEN
+#   Secrets:  ANTHROPIC_API_KEY, ATLASSIAN_API_TOKEN
+#   Secret or variable:  ATLASSIAN_EMAIL, JIRA_BASE_URL (e.g. https://vishalsharmaaiqa.atlassian.net)
 #
 # NOTE: GitHub runs a workflow started from outside (Jira) only from the default branch.
 #   This file must also be on the default branch for the Jira trigger to work.
@@ -52,8 +53,19 @@ jobs:
     timeout-minutes: 60
     steps:
       # The story ID comes from outside (Jira). Allow only the form SCRUM-<number>.
-      - name: Check story ID
+      # Also stop early, with a clear message, if a secret is missing.
+      - name: Check story ID and secrets
+        env:
+          HAS_ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          HAS_ATLASSIAN_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN != '' }}
         run: |
+          missing=""
+          [ "$HAS_ANTHROPIC_KEY" = "true" ] || missing="$missing ANTHROPIC_API_KEY"
+          [ "$HAS_ATLASSIAN_TOKEN" = "true" ] || missing="$missing ATLASSIAN_API_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets:$missing (GitHub → Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
           if ! [[ "$STORY_ID" =~ ^SCRUM-[0-9]+$ ]]; then
             echo "::error::Story ID '$STORY_ID' is not like SCRUM-6"
             exit 1
@@ -72,22 +84,35 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install packages and browser
+      # Two browsers: one for the tests (the project's Playwright), one for the Playwright MCP
+      # the agent uses to look at the app (the MCP has its own Playwright version).
+      # Keep PLAYWRIGHT_MCP_VERSION the same as in .github/mcp-ci.json.
+      - name: Install packages and browsers
+        env:
+          PLAYWRIGHT_MCP_VERSION: 0.0.88
         run: |
           npm ci
           npx playwright install --with-deps chromium
+          mcp_pw=$(npm view "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" dependencies.playwright)
+          echo "Playwright MCP uses playwright@${mcp_pw}"
+          npx -y "playwright@${mcp_pw}" install chromium
 
       # Atlassian MCP login with an API token (no browser login in CI).
+      # The token is read only from secrets (hidden). Email and base URL may be secrets or variables.
       - name: Jira login for MCP
         env:
-          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
-          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL || vars.ATLASSIAN_EMAIL }}
+          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL || vars.JIRA_BASE_URL }}
         run: |
-          if [ -z "$JIRA_EMAIL" ] || [ -z "$JIRA_API_TOKEN" ]; then
-            echo "::error::Secrets JIRA_EMAIL and JIRA_API_TOKEN are needed"
+          if [ -z "$ATLASSIAN_EMAIL" ] || [ -z "$ATLASSIAN_API_TOKEN" ]; then
+            echo "::error::Needed: secret ATLASSIAN_API_TOKEN, and ATLASSIAN_EMAIL (secret or variable)"
             exit 1
           fi
-          auth=$(printf '%s:%s' "$JIRA_EMAIL" "$JIRA_API_TOKEN" | base64 -w0)
+          # Jira site for the agents, e.g. vishalsharmaaiqa.atlassian.net (from https://vishalsharmaaiqa.atlassian.net)
+          site="${JIRA_BASE_URL#https://}"; site="${site#http://}"; site="${site%%/*}"
+          echo "JIRA_SITE=$site" >> "$GITHUB_ENV"
+          auth=$(printf '%s:%s' "$ATLASSIAN_EMAIL" "$ATLASSIAN_API_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
           echo "JIRA_BASIC_AUTH=$auth" >> "$GITHUB_ENV"
 
@@ -105,6 +130,7 @@ jobs:
             /story-pipeline ${{ env.STORY_ID }}
 
             This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
+            Jira site: ${{ env.JIRA_SITE }}
             Follow the "Running in GitHub Actions" rules in the skills: keep open questions,
             put their ACs on hold, and go on with what is clear.
             Do not run git commands; the workflow commits the files after you finish.

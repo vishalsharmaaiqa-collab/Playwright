@@ -43,11 +43,12 @@ In CI there is no browser, so the Atlassian MCP logs in with an API token.
 
 GitHub → repo → Settings → Secrets and variables → Actions → New repository secret:
 
-| Name | Value |
-|---|---|
-| `ANTHROPIC_API_KEY` | Claude API key (console.anthropic.com) |
-| `JIRA_EMAIL` | email of the Atlassian account from step 2 |
-| `JIRA_API_TOKEN` | the API token from step 2 |
+| Name | Where | Value |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | **Secret** | Claude API key (console.anthropic.com) |
+| `ATLASSIAN_API_TOKEN` | **Secret** (never a variable: variables are not hidden) | the API token from step 2 |
+| `ATLASSIAN_EMAIL` | Secret or variable | email of the Atlassian account from step 2 |
+| `JIRA_BASE_URL` | Secret or variable | e.g. `https://vishalsharmaaiqa.atlassian.net` |
 
 - [ ] GitHub → Settings → Actions → General → Workflow permissions:
   "Read and write permissions" and "Allow GitHub Actions to create and approve pull requests".
