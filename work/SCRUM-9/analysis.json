@@ -1,0 +1,31 @@
+{
+  "storyId": "SCRUM-9",
+  "title": "Discover more - open and close the 2nd option",
+  "summary": "A visitor opens the 2nd option under \"Discover more\" and reads its text in a side panel, then closes the panel with the cross button.",
+  "users": ["visitor"],
+  "acceptanceCriteria": [
+    { "id": "AC1", "text": "A list with \"Discover more\" is shown, with multiple options under it." },
+    { "id": "AC2", "text": "Opening the 2nd option opens a side panel with text." },
+    { "id": "AC3", "text": "User can close the side panel using the cross button." }
+  ],
+  "rules": [
+    "The \"Discover more\" list has more than one option.",
+    "The option to open is the 2nd one in the list.",
+    "The side panel is closed with the cross button."
+  ],
+  "dependencies": [
+    "The app page that shows \"Discover more\" is available (QA url in tests/testdata/env.json)."
+  ],
+  "testData": [
+    "App URL from tests/testdata/env.json (QA)"
+  ],
+  "risks": [
+    "The story does not say which page holds \"Discover more\"; the page has to be found in the app.",
+    "The side panel text is not given, so only that text is shown can be checked.",
+    "SCRUM-10 covers the 3rd option with the same steps; shared steps and page classes are likely."
+  ],
+  "questions": [
+    "AC2: What text must the side panel show for the 2nd option? Or is it enough that the panel shows some text?",
+    "AC3: After the cross button is clicked, is the 2nd option's panel no longer visible and the list still shown?"
+  ]
+}
