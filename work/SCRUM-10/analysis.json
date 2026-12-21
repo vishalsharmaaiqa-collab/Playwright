@@ -1,0 +1,29 @@
+{
+  "storyId": "SCRUM-10",
+  "title": "Discover more - open and close the 3rd option",
+  "summary": "A visitor opens the 3rd option under \"Discover more\" to read its text in a side panel, then closes the panel with the cross button.",
+  "users": ["visitor"],
+  "acceptanceCriteria": [
+    { "id": "AC1", "text": "A list with \"Discover more\" is shown, with multiple options under it." },
+    { "id": "AC2", "text": "Opening the 3rd option opens a side panel with text." },
+    { "id": "AC3", "text": "User can close the side panel using the cross button." }
+  ],
+  "rules": [
+    "The option to open is the 3rd one under \"Discover more\".",
+    "The list under \"Discover more\" has multiple options."
+  ],
+  "dependencies": [],
+  "testData": [
+    "No login needed: the user is a visitor.",
+    "App URL from tests/testdata/env.json"
+  ],
+  "risks": [
+    "The story does not name the page where \"Discover more\" is shown, so it must be found in the app (app URL in env.json).",
+    "Side panel text is not given, so the check may only be that some text is shown.",
+    "\"3rd\" depends on the order of the options, which may change."
+  ],
+  "questions": [
+    "AC2: What text must the side panel show for the 3rd option, or is any non-empty text enough?",
+    "AC3: After the side panel is closed, what must be shown (the list with \"Discover more\" again, with the panel no longer visible)?"
+  ]
+}
