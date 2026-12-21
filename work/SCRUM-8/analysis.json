@@ -1,0 +1,34 @@
+{
+  "storyId": "SCRUM-8",
+  "title": "Discover more - open and close the 1st option",
+  "summary": "A visitor sees a \"Discover more\" list with multiple options, opens the 1st option to read its text in a side panel, and closes the panel with the cross button.",
+  "users": ["visitor"],
+  "acceptanceCriteria": [
+    { "id": "AC1", "text": "A list with \"Discover more\" is shown, with multiple options under it." },
+    { "id": "AC2", "text": "Opening the 1st option opens a side panel with text." },
+    { "id": "AC3", "text": "User can close the side panel using the cross button." }
+  ],
+  "rules": [
+    "The list is titled \"Discover more\".",
+    "The list has more than one option.",
+    "Only the 1st option is in scope.",
+    "The side panel shows text.",
+    "The side panel has a cross button that closes it."
+  ],
+  "dependencies": [
+    "The app page that shows the \"Discover more\" list is available (app URL in tests/testdata/env.json)."
+  ],
+  "testData": [
+    "No login needed (visitor)",
+    "The 1st option under \"Discover more\""
+  ],
+  "risks": [
+    "The story does not name the page, so the page cannot be identified from the story alone.",
+    "The expected side panel text is not given, so the check may only be that some text is shown."
+  ],
+  "questions": [
+    "AC1: On which page is the \"Discover more\" list shown (URL or page name)?",
+    "AC2: Which text must the side panel show, or is it enough that some text is shown?",
+    "AC3: After the panel is closed, should the \"Discover more\" list still be shown and the panel no longer visible?"
+  ]
+}
