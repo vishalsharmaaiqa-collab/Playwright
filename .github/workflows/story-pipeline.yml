@@ -250,6 +250,33 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+      # Attach the 3 result files to the Jira story. No comment is added.
+      # The run number is in each file name, so a second run does not hide the first one.
+      # A failed upload only prints a warning: it must not stop the pull request step.
+      - name: Attach results to the Jira story
+        if: always()
+        env:
+          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL || vars.ATLASSIAN_EMAIL }}
+          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+        run: |
+          attach() {
+            file="$1"; name="$2"
+            if [ ! -f "$file" ]; then echo "Skipped (not found): $file"; return 0; fi
+            code=$(curl -sS -o /dev/null -w '%{http_code}' \
+              -u "${ATLASSIAN_EMAIL}:${ATLASSIAN_API_TOKEN}" \
+              -H "X-Atlassian-Token: no-check" \
+              -F "file=@${file};filename=${name}" \
+              "https://${JIRA_SITE}/rest/api/3/issue/${STORY_ID}/attachments" || true)
+            if [ "$code" = "200" ]; then echo "Attached: ${name}"; else echo "::warning::Could not attach ${name} (HTTP ${code})"; fi
+          }
+          run="run${GITHUB_RUN_NUMBER}"
+          attach "work/${STORY_ID}/testcases.csv" "${STORY_ID}_testcases_${run}.csv"
+          attach "work/${STORY_ID}/report.md" "${STORY_ID}_report_${run}.md"
+          for f in features/${STORY_ID}_*.feature; do
+            [ -f "$f" ] && attach "$f" "$(basename "${f%.feature}")_${run}.feature"
+          done
+          exit 0
+
       # Only the framework folders are committed. Secrets, reports and node_modules are not.
       # The pull request is opened with curl (GitHub CLI is not needed).
       - name: Commit files and open a pull request

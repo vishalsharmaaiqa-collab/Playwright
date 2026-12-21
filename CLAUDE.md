@@ -88,7 +88,9 @@ How to run them:
 - Not clear? Stop and ask the user. Ask only about business rules (what is tested), never how to do it in the app.
   In GitHub Actions (env var `CI` = `true`) nobody can answer: do not ask. Keep the question, put its AC on hold, go on.
 - Ask before creating or changing anything in Jira.
-  One exception: `automation-engineer` adds a "UI page seems not to be updated" comment by itself when a step is not found in the app.
+  Two exceptions:
+  - `automation-engineer` adds a "UI page seems not to be updated" comment by itself when a step is not found in the app.
+  - In GitHub Actions, the workflow attaches 3 files to the story: `testcases.csv`, the `.feature` file and `report.md`. No comment.
 - A check runs each time a file in `work/` or `tests/` is saved. Fix every error it shows.
 
 ## Writing test code
