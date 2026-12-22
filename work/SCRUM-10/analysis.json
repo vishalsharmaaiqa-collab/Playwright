@@ -1,0 +1,27 @@
+{
+  "storyId": "SCRUM-10",
+  "title": "Discover more - open and close the 3rd option",
+  "summary": "A visitor opens the 3rd option under \"Discover more\" to read its text in a side panel, then closes the panel.",
+  "users": ["visitor"],
+  "acceptanceCriteria": [
+    { "id": "AC1", "text": "A list with \"Discover more\" is shown, with multiple options under it." },
+    { "id": "AC2", "text": "Opening the 3rd option opens a side panel with text." },
+    { "id": "AC3", "text": "User can close the side panel using the cross button." }
+  ],
+  "rules": [
+    "The \"Discover more\" list has multiple options, at least 3, because the 3rd option is opened.",
+    "The option opened is the 3rd one in the list.",
+    "The side panel contains text.",
+    "The side panel is closed with the cross button, and is then no longer shown."
+  ],
+  "dependencies": [
+    "The app is reachable (App URL in tests/testdata/env.json).",
+    "The app has a \"Discover more\" list with at least 3 options."
+  ],
+  "testData": [],
+  "risks": [
+    "The story does not give the panel's text, so the test can only check that the panel has text, not that it is the right text.",
+    "SCRUM-8 and SCRUM-9 cover the 1st and 2nd options of the same list, so they should share page classes."
+  ],
+  "questions": []
+}
