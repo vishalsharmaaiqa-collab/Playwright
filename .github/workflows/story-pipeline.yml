@@ -371,8 +371,8 @@ jobs:
             --strict-mcp-config \
             --max-turns 300 \
             --settings .github/claude-ci-settings.json \
-            --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Skill,Bash(npx:*),Bash(node:*),Bash(npm:*),mcp__atlassian,mcp__atlassian__*,mcp__playwright,mcp__playwright__*" \
             --output-format stream-json --verbose \
+            --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Skill,Bash(npx:*),Bash(node:*),Bash(npm:*),mcp__atlassian,mcp__atlassian__*,mcp__playwright,mcp__playwright__*" \
             | tee claude-stream.jsonl \
             | node scripts/ci-stream-log.mjs \
             | tee claude-output.txt
