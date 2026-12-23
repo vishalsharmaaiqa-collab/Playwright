@@ -1,0 +1,27 @@
+{
+  "storyId": "SCRUM-17",
+  "title": "Enter first and last name in the register form",
+  "summary": "A visitor types a first name and a last name in the register form so that the form has their full name.",
+  "users": ["visitor"],
+  "acceptanceCriteria": [
+    { "id": "AC1", "text": "Type in First Name. The text shows in the field." },
+    { "id": "AC2", "text": "Type in Last Name. The text shows in the field." }
+  ],
+  "rules": [
+    "Story note: Click on arrow icon button (used to get to the register form).",
+    "AC1: The text typed in First Name shows in the First Name field.",
+    "AC2: The text typed in Last Name shows in the Last Name field."
+  ],
+  "dependencies": [
+    "The app is reachable (App URL in tests/testdata/env.json).",
+    "The register form, with First Name and Last Name fields, can be opened."
+  ],
+  "testData": [
+    "A first name",
+    "A last name"
+  ],
+  "risks": [
+    "The app is a public demo site, so pop-ups or slow page loads may affect the test."
+  ],
+  "questions": []
+}

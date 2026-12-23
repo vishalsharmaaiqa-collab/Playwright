@@ -1,0 +1,18 @@
+{
+  "storyId": "SCRUM-17",
+  "title": "Enter first and last name in the register form",
+  "area": "Register",
+  "priority": "High",
+  "asA": "visitor",
+  "iWant": "to type my first and last name",
+  "soThat": "the form has my full name",
+  "acceptanceCriteria": [
+    "Type in First Name. The text shows in the field.",
+    "Type in Last Name. The text shows in the field."
+  ],
+  "dependencies": [],
+  "notes": [
+    "Click on arrow icon button"
+  ],
+  "jiraUrl": "https://vishalsharmaaiqa.atlassian.net/browse/SCRUM-17"
+}

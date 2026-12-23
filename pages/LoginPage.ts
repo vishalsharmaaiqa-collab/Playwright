@@ -7,7 +7,9 @@ export class LoginPage {
   private passwordInput: Locator;
   private loginButton: Locator;
   private errorMessage: Locator;
-  
+  // Arrow icon next to the email box on the home page. Its only accessible name is the image's "logo".
+  private readonly arrowButton: Locator;
+
 
   constructor(page: Page) {
     this.page = page;
@@ -15,6 +17,7 @@ export class LoginPage {
     this.passwordInput = page.locator('#password'); // Update selector as per your app
     this.loginButton = page.locator('button[type="submit"]');
     this.errorMessage = page.locator('.error-message'); // Example selector
+    this.arrowButton = page.getByRole('link', { name: 'logo' });
   }
 
   
@@ -35,6 +38,10 @@ export class LoginPage {
     
   }
 
+
+  async clickArrowButton() {
+    await this.arrowButton.click();
+  }
 
   async fillForm(){
     // Fill input using placeholder
