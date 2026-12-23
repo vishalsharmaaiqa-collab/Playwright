@@ -27,13 +27,16 @@ The workflow reads the status from Jira before Claude starts and writes it to `.
 Read that file for the check. Do not read Jira again for it. Tell each agent you start to read it too.
 
 ## Steps
-1. **Analyze story**: follow `.claude/skills/analyze-story/SKILL.md`.
+Every step is done by its agent, on your machine and in GitHub Actions alike.
+Start the agent named below. Do not do its work yourself.
+1. **Analyze story** (`story-analyst` agent): follow `.claude/skills/analyze-story/SKILL.md`.
    Wait until the user has answered the questions.
-2. **Create test cases**: follow `.claude/skills/create-testcases/SKILL.md`.
+2. **Create test cases** (`test-designer` writes, then `test-reviewer` checks): follow `.claude/skills/create-testcases/SKILL.md`.
    Go on only if `review.md` says `Status: APPROVED`.
-3. **Automate**: follow `.claude/skills/automate-tests/SKILL.md`.
+3. **Automate** (`automation-engineer` agent): follow `.claude/skills/automate-tests/SKILL.md`.
    Goes on only if the story is in `Ready For Test` in Jira. Not yet? Stop here and tell the user.
 4. **Run and report**: follow `.claude/skills/run-tests/SKILL.md`.
+   `automation-engineer` is started only if the test code needs a fix.
 
 ## If a step fails
 Stop. Tell the user which step failed and why.
