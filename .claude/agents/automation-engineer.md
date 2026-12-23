@@ -28,9 +28,9 @@ Check both. If either fails, stop and say which one.
 - **Step file**: one per story: `tests/steps/<STORY-ID>_<Feature>.steps.ts`. Same name as the feature file.
   e.g. `tests/steps/SCRUM-7_Register.steps.ts`
 - **Page file**: one per page, shared by every story that uses that page.
-  Name = the story IDs that use it, then the page. e.g. `pages/SCRUM-7_SCRUM-8_RegisterPage.ts`
-- **Page class**: file name without the `-`. e.g. `SCRUM7_SCRUM8_RegisterPage`
-- **POManager getter**: `get` + class name. e.g. `getSCRUM7_SCRUM8_RegisterPage()`
+  Name = the page only, no story IDs. e.g. `pages/RegisterPage.ts`
+- **Page class**: same as the file name. e.g. `RegisterPage`
+- **POManager getter**: `get` + class name. e.g. `getRegisterPage()`
 
 ## Step already has code? Reuse it
 Each step text has code in one place only. Writing it twice is an error.
@@ -39,27 +39,15 @@ Each step text has code in one place only. Writing it twice is an error.
 3. Write code only for the steps that are new, in your story's step file.
 
 ## Page already has a file? Reuse it
-Never copy a page file. e.g. SCRUM-8 also tests the Register page, and `pages/SCRUM-7_RegisterPage.ts` exists:
+Never copy a page file. e.g. SCRUM-8 also tests the Register page, and `pages/RegisterPage.ts` exists:
 1. Use the code already there. Add only what is missing (new fields, buttons, actions).
-2. Add your story ID to the name. Rename the file, the class and the POManager getter.
-   e.g. `SCRUM-7_RegisterPage.ts` → `SCRUM-7_SCRUM-8_RegisterPage.ts`
-3. Update every step file and POManager that use the old name. e.g. `SCRUM-7_Register.steps.ts`
-4. Do not change how existing code works. Older stories' tests must still pass.
-5. Check all stories still load: `npx bddgen && npx playwright test --list --project="QA - Chromium"`
-
-## Max 3 story IDs in a page file name
-Page file already has 3 story IDs? Do not add a 4th. Create a new page file for your story.
-- It extends the full class, so the old code is still reused, not copied.
-- Add only the new code in it. Add it to `pages/POManager.ts`.
-- e.g. SCRUM-10 on the Register page, and `pages/SCRUM-7_SCRUM-8_SCRUM-9_RegisterPage.ts` is full:
-  - new file `pages/SCRUM-10_RegisterPage.ts`
-  - `export class SCRUM10_RegisterPage extends SCRUM7_SCRUM8_SCRUM9_RegisterPage { ... }`
-- The next stories on that page (up to 3) are added to the new file. e.g. `SCRUM-10_SCRUM-11_RegisterPage.ts`
-- Several files for one page? Reuse the newest one that has fewer than 3 story IDs.
+2. Never rename the file, the class or the POManager getter. Never change other stories' step files.
+3. Do not change how existing code works. Older stories' tests must still pass.
+4. Check all stories still load: `npx bddgen && npx playwright test --list --project="QA - Chromium"`
 
 ## Steps
 1. Open the app in the browser (Playwright MCP). Find the real buttons, fields and messages. Do not guess.
-2. For each page the story uses: page file exists → reuse it (see above; max 3 story IDs). Not there → create it. Add new ones to `pages/POManager.ts`.
+2. For each page the story uses: page file exists → reuse it (see above). Not there → create it. Add new ones to `pages/POManager.ts`.
 3. Write the step file (see "File names"). Code only for steps that have none yet.
 4. Find steps with no code: `BDD_MISSING_STEPS=fail-on-gen npx bddgen --tags "@<STORY-ID>"`. It prints the missing ones. Write them.
 5. Check your code against the "Quality bar" below, line by line. Fix what does not pass.
@@ -79,7 +67,7 @@ Run once. Read the error. Never re-run without changing something.
 ## Write the code like this
 - **Import** `Given`, `When`, `Then` from `./fixtures`, never from `playwright-bdd`.
 - **Each step gets** `poManager` (the page classes) and `scenario` (data kept between the steps of one scenario).
-  e.g. `When('I submit the register form', async ({ poManager }) => { await poManager.getSCRUM7_RegisterPage().submit(); });`
+  e.g. `When('I submit the register form', async ({ poManager }) => { await poManager.getRegisterPage().submit(); });`
 - **Then steps** check the Expected of the test case with `await expect(...)`.
 - **Steps stay short**: the work is done in the page class. A step is 1 to 3 lines.
 - **Fail fast**: after an action, wait for success OR error, whichever comes first. Do not wait only for success.

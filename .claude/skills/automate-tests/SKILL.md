@@ -23,9 +23,8 @@ Turn the approved test cases into Playwright code.
 ## Write
 - step code: `tests/steps/<STORY-ID>_<Feature>.steps.ts`. e.g. `tests/steps/SCRUM-7_Register.steps.ts`
   For the scenarios in `features/<STORY-ID>_<Feature>.feature` (written in Step 3). Steps that already have code are reused.
-- page classes in `pages/`. One file per page, shared by stories. e.g. `pages/SCRUM-7_SCRUM-8_RegisterPage.ts`
-  Page file already there? Reused, with the new story ID added to its name.
-  Max 3 story IDs per page file name. A 4th story gets a new page file that extends the full one.
+- page classes in `pages/`. One file per page, shared by stories, named after the page only. e.g. `pages/RegisterPage.ts`
+  Page file already there? Reused: only what is missing is added. The file is never renamed.
 
 ## When done
 Next step: `/run-tests <STORY-ID>`.

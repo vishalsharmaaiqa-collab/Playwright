@@ -110,9 +110,8 @@ Either one not true? It stops and tells you why. e.g. "SCRUM-8 is in 'To Do'. Mo
 - [ ] Steps are short. The work is in the page classes.
 - [ ] Each Then step checks the Expected of its test case. Checks are never weakened to make a test pass.
 - [ ] Page file: one per page, shared by stories. Never copied.
-  - Name = the story IDs that use it + the page. e.g. `pages/SCRUM-7_SCRUM-8_RegisterPage.ts`
-  - New story on the same page: reuse the code, add only what is missing, add the story ID to the name, and update the older step files.
-  - Max 3 story IDs in a name. A 4th story gets a new page file that extends the full one.
+  - Name = the page only, no story IDs. e.g. `pages/RegisterPage.ts`
+  - New story on the same page: reuse the code, add only what is missing. Never rename the file or change older step files.
   - Every page class is added to `pages/POManager.ts`.
 - [ ] Elements found with `getByRole`, `getByLabel`, `getByPlaceholder` or `getByTestId`. No XPath or long CSS.
 - [ ] Never `waitForTimeout`. Use `await expect(...)`.

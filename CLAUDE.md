@@ -95,13 +95,11 @@ How to run them:
 
 ## Writing test code
 - **Page classes**: one file per page, shared by the stories that use it. Never copy a page file.
-  - Name: the story IDs that use it, then the page. e.g. `pages/SCRUM-7_SCRUM-8_RegisterPage.ts`
-  - Class name: same without the `-`. e.g. `SCRUM7_SCRUM8_RegisterPage`
-  - Add each to `pages/POManager.ts`. e.g. `getSCRUM7_SCRUM8_RegisterPage()`
-  - New story on a page that has a file? Reuse its code, add only what is missing, add the story ID
-    to the name, and update the step files that use it. Older stories' tests must still pass.
-  - Max 3 story IDs in a page file name. Already 3? Create a new page file for the 4th story.
-    Its class extends the full one, so old code is reused. e.g. `class SCRUM10_RegisterPage extends SCRUM7_SCRUM8_SCRUM9_RegisterPage`
+  - Name: the page only, no story IDs. e.g. `pages/RegisterPage.ts`, class `RegisterPage`
+  - Add each to `pages/POManager.ts`. e.g. `getRegisterPage()`
+  - New story on a page that has a file? Reuse its code and add only what is missing.
+    Never rename the file, and never change other stories' step files. Older stories' tests must still pass.
+  - Which pages does a story use? See the imports and `poManager.get...()` calls in its step file.
 - **Finding elements**: `getByRole`, `getByLabel`, `getByPlaceholder`, `getByTestId`. No XPath or long CSS.
 - **Waiting**: never `waitForTimeout`. Use `await expect(...)`. It waits on its own.
 - **Time limits**: set in `playwright.config.ts` (action 15 s, check 10 s, page load 30 s, test 60 s, whole run 15 min).

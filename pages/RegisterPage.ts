@@ -22,7 +22,7 @@ export type RegisterData = {
 const hobbyIds = { Cricket: '#checkbox1', Movies: '#checkbox2', Hockey: '#checkbox3' };
 
 /** Register page: https://demo.automationtesting.in/Register.html */
-export class SCRUM7_RegisterPage {
+export class RegisterPage {
   readonly heading: Locator;
   readonly form: Locator;
   readonly firstName: Locator;
