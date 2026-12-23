@@ -237,6 +237,37 @@ jobs:
               JSON.stringify({ hasCompletedOnboarding: true, projects }, null, 2));
             console.log('Trusted for this run:', [...new Set(keys)].join(', '));
           "
+          # The connector header needs the real login value. Claude may not fill in ${JIRA_BASIC_AUTH}
+          # by itself, so this run writes its own copy of the connector settings with the value in it.
+          # The copy is in the runner's temp folder (not in the repo) and is deleted when this step ends.
+          export MCP_CONFIG="${RUNNER_TEMP}/mcp-ci-run.json"
+          trap 'rm -f "$MCP_CONFIG"' EXIT
+          node -e "
+            const fs = require('fs');
+            const text = fs.readFileSync('.github/mcp-ci.json', 'utf8')
+              .split('\${JIRA_BASIC_AUTH}').join(process.env.JIRA_BASIC_AUTH);
+            JSON.parse(text);
+            fs.writeFileSync(process.env.MCP_CONFIG, text);
+            console.log('Connector settings for this run written.');
+          "
+          # Small test first (a few turns at most): can Claude read this story through the connector?
+          # If not, stop here, so the full pipeline does not spend Claude usage for nothing.
+          echo "Connector test: Claude reads ${STORY_ID}"
+          set +e
+          smoke=$(npx -y @anthropic-ai/claude-code@latest -p "Use the Atlassian Jira tool to read issue ${STORY_ID} on ${JIRA_SITE}. Reply with only the issue summary (the title), nothing else. If you have no working Jira tool, reply with exactly: NO_JIRA_TOOL" \
+            --mcp-config "$MCP_CONFIG" \
+            --strict-mcp-config \
+            --max-turns 6 \
+            --settings .github/claude-ci-settings.json \
+            --allowedTools "mcp__atlassian,mcp__atlassian__*" 2>&1)
+          rc=$?
+          set -e
+          echo "$smoke" | head -c 1500; echo
+          if [ $rc -ne 0 ] || [ -z "$smoke" ] || echo "$smoke" | grep -Eqi 'NO_JIRA_TOOL|authoriz|no working|not available|unable to'; then
+            echo "::error::Claude cannot use the Atlassian connector. Stopped before the full pipeline."
+            exit 1
+          fi
+          echo "Connector test passed."
           prompt="/story-pipeline ${STORY_ID}
 
           This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
@@ -249,7 +280,7 @@ jobs:
           Do not run git commands; the workflow commits the files after you finish.
           End with the summary table: story ID, test cases, passed, failed, app bugs, open questions."
           npx -y @anthropic-ai/claude-code@latest -p "$prompt" \
-            --mcp-config .github/mcp-ci.json \
+            --mcp-config "$MCP_CONFIG" \
             --strict-mcp-config \
             --max-turns 300 \
             --settings .github/claude-ci-settings.json \
