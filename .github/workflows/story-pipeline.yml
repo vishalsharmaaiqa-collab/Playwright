@@ -250,21 +250,37 @@ jobs:
             fs.writeFileSync(process.env.MCP_CONFIG, text);
             console.log('Connector settings for this run written.');
           "
-          # Small test first (a few turns at most): can Claude read this story through the connector?
-          # If not, stop here, so the full pipeline does not spend Claude usage for nothing.
-          echo "Connector test: Claude reads ${STORY_ID}"
+          # Small test first (one turn): does Claude connect to the Atlassian connector?
+          # Claude prints its own connection status at the start of a run ("connected", "failed",
+          # "needs-auth"). This step reads that status, so it does not depend on what the model says.
+          # Not connected? Stop here, so the full pipeline does not spend Claude usage for nothing.
+          echo "Connector test: does Claude connect to Atlassian?"
           set +e
-          smoke=$(npx -y @anthropic-ai/claude-code@latest -p "Use the Atlassian Jira tool to read issue ${STORY_ID} on ${JIRA_SITE}. Reply with only the issue summary (the title), nothing else. If you have no working Jira tool, reply with exactly: NO_JIRA_TOOL" \
+          smoke=$(npx -y @anthropic-ai/claude-code@latest -p "Reply with the single word OK." \
+            --output-format stream-json --verbose \
             --mcp-config "$MCP_CONFIG" \
             --strict-mcp-config \
-            --max-turns 6 \
-            --settings .github/claude-ci-settings.json \
-            --allowedTools "mcp__atlassian,mcp__atlassian__*" 2>&1)
+            --max-turns 1 \
+            --settings .github/claude-ci-settings.json 2>&1)
+          echo "$smoke" | node -e "
+            const lines = require('fs').readFileSync(0, 'utf8').split(/\r?\n/).filter(Boolean);
+            let init = null; const other = [];
+            for (const l of lines) {
+              try { const j = JSON.parse(l); if (j.type === 'system' && j.subtype === 'init') init = j; }
+              catch { other.push(l); }
+            }
+            if (other.length) console.log('Other output:', other.join(' | ').slice(0, 800));
+            if (!init) { console.log('Claude printed no start message.'); process.exit(1); }
+            console.log('MCP servers:', JSON.stringify(init.mcp_servers));
+            const n = (init.tools || []).filter(t => t.startsWith('mcp__atlassian')).length;
+            console.log('Atlassian tools loaded:', n);
+            const s = (init.mcp_servers || []).find(x => x.name === 'atlassian');
+            process.exit(s && s.status === 'connected' ? 0 : 1);
+          "
           rc=$?
           set -e
-          echo "$smoke" | head -c 1500; echo
-          if [ $rc -ne 0 ] || [ -z "$smoke" ] || echo "$smoke" | grep -Eqi 'NO_JIRA_TOOL|authoriz|no working|not available|unable to'; then
-            echo "::error::Claude cannot use the Atlassian connector. Stopped before the full pipeline."
+          if [ $rc -ne 0 ]; then
+            echo "::error::Claude cannot connect to the Atlassian connector (see MCP servers above). Stopped before the full pipeline."
             exit 1
           fi
           echo "Connector test passed."
