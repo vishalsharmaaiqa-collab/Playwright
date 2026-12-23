@@ -1,0 +1,21 @@
+{
+  "storyId": "SCRUM-15",
+  "title": "Open the Home tab",
+  "summary": "A visitor clicks the Home tab, is taken to the Home page, and the Home tab shows as the current tab.",
+  "users": ["visitor"],
+  "acceptanceCriteria": [
+    { "id": "AC1", "text": "Click the Home tab. The Home page opens." },
+    { "id": "AC2", "text": "Click the Home tab. The Home tab shows as the current tab." }
+  ],
+  "rules": [
+    "AC1: Clicking the Home tab opens the Home page.",
+    "AC2: After clicking the Home tab, the Home tab shows as the current tab."
+  ],
+  "dependencies": [],
+  "testData": [],
+  "risks": [
+    "AC2: The current tab may be shown only by styling, which can be harder to check.",
+    "If the test starts on the Home page, clicking the Home tab may not prove anything changed."
+  ],
+  "questions": []
+}

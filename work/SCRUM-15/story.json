@@ -1,0 +1,16 @@
+{
+  "storyId": "SCRUM-15",
+  "title": "Open the Home tab",
+  "area": "Navigation",
+  "priority": "Medium",
+  "asA": "visitor",
+  "iWant": "to click the Home tab",
+  "soThat": "I am taken to the Home page",
+  "acceptanceCriteria": [
+    "Click the Home tab. The Home page opens.",
+    "Click the Home tab. The Home tab shows as the current tab."
+  ],
+  "dependencies": [],
+  "notes": [],
+  "jiraUrl": "https://vishalsharmaaiqa.atlassian.net/browse/SCRUM-15"
+}

@@ -3,7 +3,7 @@
 // =====================================================================
 // Every step file imports Given / When / Then from here, not from playwright-bdd.
 // Each step gets:
-//   - poManager : the page classes. e.g. poManager.getSCRUM7_RegisterPage()
+//   - poManager : the page classes. e.g. poManager.getSCRUM7_SCRUM15_RegisterPage()
 //   - scenario  : a place to keep data between the steps of one scenario.
 //                 e.g. Given saves scenario.registerData, Then reads it.
 // Both are new for every scenario.

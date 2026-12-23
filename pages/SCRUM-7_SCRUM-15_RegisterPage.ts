@@ -22,7 +22,7 @@ export type RegisterData = {
 const hobbyIds = { Cricket: '#checkbox1', Movies: '#checkbox2', Hockey: '#checkbox3' };
 
 /** Register page: https://demo.automationtesting.in/Register.html */
-export class SCRUM7_RegisterPage {
+export class SCRUM7_SCRUM15_RegisterPage {
   readonly heading: Locator;
   readonly form: Locator;
   readonly firstName: Locator;
@@ -47,6 +47,10 @@ export class SCRUM7_RegisterPage {
   readonly photo: Locator;
   readonly submitButton: Locator;
   readonly refreshButton: Locator;
+  /** "Home" tab in the top menu. */
+  readonly homeTab: Locator;
+  /** Menu item around the Home tab. The site marks the current tab's item with the class "active". */
+  readonly homeTabItem: Locator;
 
   constructor(private page: Page) {
     this.heading = page.getByRole('heading', { name: 'Register', level: 2 });
@@ -71,6 +75,8 @@ export class SCRUM7_RegisterPage {
     this.photo = page.locator('#imagesrc');
     this.submitButton = page.getByRole('button', { name: 'Submit' });
     this.refreshButton = page.getByRole('button', { name: 'Refresh' });
+    this.homeTab = page.getByRole('link', { name: 'Home', exact: true });
+    this.homeTabItem = page.getByRole('listitem').filter({ has: this.homeTab });
   }
 
   hobby(name: RegisterData['hobby']): Locator {
@@ -175,6 +181,20 @@ export class SCRUM7_RegisterPage {
     await expect(this.password).toHaveValue(data.password);
     await expect(this.confirmPassword).toHaveValue(data.password);
     await expect(this.photo).toHaveValue(new RegExp(data.photo.name.replace('.', '\\.') + '$'));
+  }
+
+  async clickHomeTab() {
+    await this.homeTab.click();
+  }
+
+  async expectHomeTabCurrent() {
+    await expect(this.homeTabItem).toHaveClass(/(^|\s)active(\s|$)/);
+  }
+
+  /** The tab must be on the page, so a missing menu does not count as "not current". */
+  async expectHomeTabNotCurrent() {
+    await expect(this.homeTabItem).toBeVisible();
+    await expect(this.homeTabItem).not.toHaveClass(/(^|\s)active(\s|$)/);
   }
 
   async submit() {

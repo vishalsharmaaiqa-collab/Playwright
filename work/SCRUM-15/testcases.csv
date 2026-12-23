@@ -1,0 +1,4 @@
+ID,StoryId,Summary,Type,Priority,Preconditions,Steps,TestData,Expected,Actual,AC
+TC-01,SCRUM-15,Click the Home tab to open the Home page,Positive,High,Register form is open,1. Click the Home tab,,The Home page is shown and the Home tab is shown as the current tab,The Home page opened but it has no Home tab so no tab is shown as current,AC1;AC2
+TC-02,SCRUM-15,Without clicking the Home tab the Home page is not shown,Negative,Medium,Register form is open,1. Do not click the Home tab,,The Home page is not shown and the Home tab is not shown as the current tab,The Home page is not shown and the Home tab is not shown as the current tab,AC1;AC2
+TC-03,SCRUM-15,Refresh the Home page after clicking the Home tab,Edge,Low,Register form is open and the Home tab has been clicked,1. Refresh the page,,The Home page is shown and the Home tab is shown as the current tab,The Home page is still shown after refresh but it has no Home tab so no tab is shown as current,AC1;AC2
