@@ -203,6 +203,24 @@ jobs:
           head -c 400 mcp-check.txt; echo
           rm -f mcp-check.txt mcp-check-headers.txt
           if [ "$code" = "200" ]; then echo "Connector login works."; else echo "::warning::Connector login not accepted (HTTP ${code}). Claude cannot use Jira tools in this run."; fi
+          # Also try two real Jira tool calls, the way Claude would. This shows the answer Atlassian
+          # gives to a tool call (the status above only shows that the login is accepted).
+          if [ "$code" = "200" ]; then
+            mcp() { curl -sS -m 60 -X POST "https://mcp.atlassian.com/v2/mcp" \
+              -H "Authorization: Basic ${JIRA_BASIC_AUTH}" -H "Content-Type: application/json" \
+              -H "Accept: application/json, text/event-stream" "${sidh[@]}" -d "$1" || true; }
+            sid=$(curl -sS -o /dev/null -D - -X POST "https://mcp.atlassian.com/v2/mcp" \
+              -H "Authorization: Basic ${JIRA_BASIC_AUTH}" -H "Content-Type: application/json" \
+              -H "Accept: application/json, text/event-stream" \
+              -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"ci-check","version":"1"}}}' \
+              | grep -i '^mcp-session-id:' | awk '{print $2}' | tr -d '\r' || true)
+            sidh=(); if [ -n "$sid" ]; then sidh=(-H "Mcp-Session-Id: ${sid}"); echo "Session started."; else echo "No session id (server is stateless)."; fi
+            mcp '{"jsonrpc":"2.0","method":"notifications/initialized"}' > /dev/null
+            echo "--- Tool call 1: getAccessibleAtlassianResources"
+            mcp '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"getAccessibleAtlassianResources","arguments":{}}}' | head -c 700; echo
+            echo "--- Tool call 2: getJiraIssue ${STORY_ID}"
+            mcp '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"getJiraIssue","arguments":{"cloudId":"'"${JIRA_SITE}"'","issueIdOrKey":"'"${STORY_ID}"'"}}}' | head -c 700; echo
+          fi
 
       - name: Make the work branch
         run: |
@@ -284,6 +302,43 @@ jobs:
             exit 1
           fi
           echo "Connector test passed."
+          # Second small test: let Claude really read the story, and print every tool it calls and
+          # the answer it gets back. This shows what goes wrong when the connector is "connected"
+          # but Claude still cannot read Jira. It uses the same allowed tools as the full run.
+          echo "Read test: Claude reads ${STORY_ID} (tool calls shown)"
+          set +e
+          read_out=$(npx -y @anthropic-ai/claude-code@latest -p "Read Jira issue ${STORY_ID} on ${JIRA_SITE} with the Atlassian tools. Reply with only its summary (title). If a tool fails, reply with the exact error text." \
+            --output-format stream-json --verbose \
+            --mcp-config "$MCP_CONFIG" \
+            --strict-mcp-config \
+            --max-turns 8 \
+            --settings .github/claude-ci-settings.json \
+            --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Skill,Bash(npx:*),Bash(node:*),Bash(npm:*),mcp__atlassian,mcp__atlassian__*,mcp__playwright,mcp__playwright__*" 2>&1)
+          echo "$read_out" | STORY_ID="$STORY_ID" node -e "
+            const lines = require('fs').readFileSync(0, 'utf8').split(/\r?\n/).filter(Boolean);
+            const short = (x) => String(typeof x === 'string' ? x : JSON.stringify(x)).replace(/\s+/g, ' ').slice(0, 400);
+            let ok = false;
+            for (const l of lines) {
+              let j; try { j = JSON.parse(l); } catch { continue; }
+              const blocks = (j.message && Array.isArray(j.message.content)) ? j.message.content : [];
+              for (const b of blocks) {
+                if (b.type === 'tool_use') console.log('TOOL CALL  :', b.name, short(b.input));
+                if (b.type === 'tool_result') {
+                  console.log('TOOL RESULT:', b.is_error ? '[error]' : '[ok]', short(b.content));
+                  if (!b.is_error && short(b.content).includes(process.env.STORY_ID)) ok = true;
+                }
+                if (b.type === 'text' && j.type === 'assistant') console.log('CLAUDE SAID:', short(b.text));
+              }
+            }
+            console.log(ok ? 'Read test passed.' : 'Read test: no successful Jira result.');
+            process.exit(ok ? 0 : 1);
+          "
+          rc=$?
+          set -e
+          if [ $rc -ne 0 ]; then
+            echo "::error::Claude connects to Atlassian but could not read ${STORY_ID} (see tool calls above). Stopped before the full pipeline."
+            exit 1
+          fi
           prompt="/story-pipeline ${STORY_ID}
 
           This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
