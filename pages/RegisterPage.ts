@@ -116,6 +116,14 @@ export class RegisterPage {
     };
   }
 
+  async enterFirstName(firstName: string) {
+    await this.firstName.fill(firstName);
+  }
+
+  async enterLastName(lastName: string) {
+    await this.lastName.fill(lastName);
+  }
+
   async chooseLanguage(language: string) {
     const option = this.page.getByRole('listitem').filter({ hasText: new RegExp(`^\\s*${language}\\s*$`) });
     // Right after the page loads, a click may come before the list is ready and not open it.
