@@ -355,7 +355,10 @@ jobs:
             echo "::error::Claude connects to Atlassian but could not read ${STORY_ID} (see tool calls above). Stopped before the full pipeline."
             exit 1
           fi
-          prompt="/story-pipeline ${STORY_ID}
+          # The prompt must NOT start with "/story-pipeline": with a slash command first, Claude
+          # ignored the command line options (connector settings, output format) in earlier runs.
+          prompt="Run the story pipeline for ${STORY_ID}: use the story-pipeline skill
+          (.claude/skills/story-pipeline/SKILL.md), Steps 2 to 5.
 
           This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
           Jira site: ${JIRA_SITE}
@@ -376,6 +379,11 @@ jobs:
             | tee claude-stream.jsonl \
             | node scripts/ci-stream-log.mjs \
             | tee claude-output.txt
+          # Proof that Claude used this run's options: the stream must start with its "init" message.
+          if ! grep -q '"subtype":"init"' claude-stream.jsonl; then
+            echo "::error::Claude ignored the run's options (no detailed log). The connector settings were not used either."
+            exit 1
+          fi
 
       - name: Upload test report
         if: always()
