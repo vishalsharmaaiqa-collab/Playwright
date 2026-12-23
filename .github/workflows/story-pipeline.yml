@@ -133,10 +133,14 @@ jobs:
 
       # Atlassian MCP login with an API token (no browser login in CI).
       # The token is read only from secrets (hidden). Email and base URL may be secrets or variables.
+      # The connector's Jira tools need a token WITH SCOPES (secret ATLASSIAN_MCP_TOKEN).
+      # A classic token without scopes logs in, but every tool call fails with
+      # "missing the scope claim" (401). ATLASSIAN_API_TOKEN (classic) stays for the direct Jira calls.
       - name: Jira login for MCP
         env:
           ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL || vars.ATLASSIAN_EMAIL }}
           ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+          ATLASSIAN_MCP_TOKEN: ${{ secrets.ATLASSIAN_MCP_TOKEN }}
           JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL || vars.JIRA_BASE_URL }}
         run: |
           if [ -z "$ATLASSIAN_EMAIL" ] || [ -z "$ATLASSIAN_API_TOKEN" ]; then
@@ -155,7 +159,14 @@ jobs:
           # Not a secret: print it so the log shows which site is used (GitHub shows *** if it matches a secret).
           echo "Jira site: $site"
           echo "JIRA_SITE=$site" >> "$GITHUB_ENV"
-          auth=$(printf '%s:%s' "$ATLASSIAN_EMAIL" "$ATLASSIAN_API_TOKEN" | base64 -w0)
+          if [ -n "$ATLASSIAN_MCP_TOKEN" ]; then
+            echo "Connector login: ATLASSIAN_MCP_TOKEN (token with scopes)"
+            mcp_token="$ATLASSIAN_MCP_TOKEN"
+          else
+            echo "::warning::Secret ATLASSIAN_MCP_TOKEN is not set. Using ATLASSIAN_API_TOKEN for the connector: if it has no scopes, Claude cannot read Jira."
+            mcp_token="$ATLASSIAN_API_TOKEN"
+          fi
+          auth=$(printf '%s:%s' "$ATLASSIAN_EMAIL" "$mcp_token" | base64 -w0)
           echo "::add-mask::$auth"
           echo "JIRA_BASIC_AUTH=$auth" >> "$GITHUB_ENV"
 

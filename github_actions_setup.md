@@ -47,6 +47,9 @@ In CI there is no browser, so the Atlassian MCP logs in with an API token.
 - [ ] An org admin turns it on: Atlassian Administration → Rovo → Rovo MCP server → Authentication → API token.
 - [ ] Make an API token: https://id.atlassian.com/manage-profile/security/api-tokens
   Use an account that can read SCRUM stories and add comments.
+- [ ] Make a second token **with scopes** for the connector: same page → **Create API token with scopes**
+  → app **Jira** → scopes `read:jira-work`, `write:jira-work`, `read:jira-user`.
+  A token without scopes logs in, but every Jira tool call fails with "missing the scope claim" (401).
 
 ## 3. GitHub secrets
 
@@ -56,7 +59,8 @@ GitHub → repo → Settings → Secrets and variables → Actions → New repos
 |---|---|---|
 | `CLAUDE_CODE_OAUTH_TOKEN` | **Secret** | Claude Pro/Max login for CI. Make it on your PC: `claude setup-token` |
 | `ANTHROPIC_API_KEY` | **Secret** (only instead of the one above) | Claude API key from platform.claude.com. Needs bought API credits. |
-| `ATLASSIAN_API_TOKEN` | **Secret** (never a variable: variables are not hidden) | the API token from step 2 |
+| `ATLASSIAN_API_TOKEN` | **Secret** (never a variable: variables are not hidden) | the API token from step 2 (direct Jira calls: status check, attachments) |
+| `ATLASSIAN_MCP_TOKEN` | **Secret** | the token **with scopes** from step 2 (Claude's Jira connector) |
 | `ATLASSIAN_EMAIL` | Secret or variable | email of the Atlassian account from step 2 |
 | `JIRA_BASE_URL` | Secret or variable | e.g. `https://vishalsharmaaiqa.atlassian.net` |
 
