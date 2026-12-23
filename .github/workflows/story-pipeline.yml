@@ -247,7 +247,12 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_USE_POWERSHELL_TOOL: '0'
           CLAUDE_CODE_GIT_BASH_PATH: 'C:\Program Files\Git\bin\bash.exe'
+          # Do not load the connectors of the Claude account (claude.ai). In CI they are not
+          # signed in and can show up as a second Atlassian connector that "needs authorization".
+          ENABLE_CLAUDEAI_MCP_SERVERS: 'false'
         run: |
+          # The full run's log shows every tool call and result (scripts/ci-stream-log.mjs).
+          # Each line is marked: TOOL CALL, RESULT [ok]/[ERROR], CLAUDE, and "[agent]" for sub-agents.
           # Use only one Claude login: the Pro/Max token if it is set.
           if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then unset ANTHROPIC_API_KEY; fi
           # Claude in -p mode skips the "trust this folder?" question, and then the allow rules
@@ -367,6 +372,9 @@ jobs:
             --max-turns 300 \
             --settings .github/claude-ci-settings.json \
             --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Skill,Bash(npx:*),Bash(node:*),Bash(npm:*),mcp__atlassian,mcp__atlassian__*,mcp__playwright,mcp__playwright__*" \
+            --output-format stream-json --verbose \
+            | tee claude-stream.jsonl \
+            | node scripts/ci-stream-log.mjs \
             | tee claude-output.txt
 
       - name: Upload test report
@@ -379,6 +387,7 @@ jobs:
             reports/
             work/${{ env.STORY_ID }}/
             claude-output.txt
+            claude-stream.jsonl
           if-no-files-found: ignore
           retention-days: 30
 

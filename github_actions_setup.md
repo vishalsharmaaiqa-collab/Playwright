@@ -47,9 +47,12 @@ In CI there is no browser, so the Atlassian MCP logs in with an API token.
 - [ ] An org admin turns it on: Atlassian Administration → Rovo → Rovo MCP server → Authentication → API token.
 - [ ] Make an API token: https://id.atlassian.com/manage-profile/security/api-tokens
   Use an account that can read SCRUM stories and add comments.
-- [ ] Make a second token **with scopes** for the connector: same page → **Create API token with scopes**
-  → app **Jira** → scopes `read:jira-work`, `write:jira-work`, `read:jira-user`.
-  A token without scopes logs in, but every Jira tool call fails with "missing the scope claim" (401).
+- [ ] Make a second token **with scopes** for the connector. Easiest: open
+  `https://id.atlassian.com/manage-profile/security/api-tokens?autofillToken&expiryDays=max&appId=mcp-v2&selectedScopes=all`,
+  click **Back** to pick scopes, and keep only the Jira **agent-interface** scopes:
+  `read:jira:agent-interface`, `write:jira:agent-interface`, `search:jira:agent-interface`.
+  Plain Jira scopes such as `read:jira-work` do not work for the connector. A token without the
+  agent-interface scopes logs in, but every Jira tool call fails with "missing the scope claim" (401).
 
 ## 3. GitHub secrets
 
