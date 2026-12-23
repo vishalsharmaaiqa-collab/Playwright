@@ -355,20 +355,22 @@ jobs:
             echo "::error::Claude connects to Atlassian but could not read ${STORY_ID} (see tool calls above). Stopped before the full pipeline."
             exit 1
           fi
-          # The prompt must NOT start with "/story-pipeline": with a slash command first, Claude
-          # ignored the command line options (connector settings, output format) in earlier runs.
+          # The prompt must be ONE line with NO double quotes. On Windows, npx is a .cmd file run by
+          # cmd.exe, which cuts the command at the first line break inside an argument. Every option
+          # after the prompt (connector settings, output format, allowed tools) was lost that way.
           prompt="Run the story pipeline for ${STORY_ID}: use the story-pipeline skill
           (.claude/skills/story-pipeline/SKILL.md), Steps 2 to 5.
-
           This run is in GitHub Actions (env var CI=true). Nobody can answer questions.
-          Jira site: ${JIRA_SITE}
+          Jira site: ${JIRA_SITE}.
           Jira status of ${STORY_ID}: '${JIRA_STATUS}'. The workflow read it from Jira just now.
-          The same is in the file .ci/run.json (field jiraStatus). Use it for the \"Ready For Test\" check,
+          The same is in the file .ci/run.json (field jiraStatus). Use it for the 'Ready For Test' check,
           and tell each agent you start to read .ci/run.json too. Do not read Jira again for the status.
-          Follow the \"Running in GitHub Actions\" rules in the skills: keep open questions,
+          Follow the 'Running in GitHub Actions' rules in the skills: keep open questions,
           put their ACs on hold, and go on with what is clear.
           Do not run git commands; the workflow commits the files after you finish.
           End with the summary table: story ID, test cases, passed, failed, app bugs, open questions."
+          prompt=$(printf '%s' "$prompt" | tr '\r\n' '  ' | tr -s ' ')
+          case "$prompt" in *'"'*) echo "::error::The prompt must not contain double quotes."; exit 1;; esac
           npx -y @anthropic-ai/claude-code@latest -p "$prompt" \
             --mcp-config "$MCP_CONFIG" \
             --strict-mcp-config \
