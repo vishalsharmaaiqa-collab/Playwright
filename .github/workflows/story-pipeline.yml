@@ -185,6 +185,25 @@ jobs:
           node -e "require('fs').writeFileSync('.ci/run.json', JSON.stringify({ci:true, storyId:process.env.STORY_ID, jiraSite:process.env.JIRA_SITE, jiraStatus:process.argv[1]}, null, 2))" "$status"
           cat .ci/run.json
 
+      # Test the Atlassian connector (MCP) login before Claude starts. Costs no Claude usage.
+      # It only prints the answer. It never stops the run: the next step does not need the connector.
+      #   HTTP 200: the connector accepts the token.
+      #   HTTP 401/403: the login is refused. The message below says why (e.g. API token login is off).
+      - name: Check Atlassian connector login
+        continue-on-error: true
+        run: |
+          code=$(curl -sS -o mcp-check.txt -D mcp-check-headers.txt -w '%{http_code}' \
+            -X POST "https://mcp.atlassian.com/v2/mcp" \
+            -H "Authorization: Basic ${JIRA_BASIC_AUTH}" \
+            -H "Content-Type: application/json" \
+            -H "Accept: application/json, text/event-stream" \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"ci-check","version":"1"}}}' || true)
+          echo "Connector answered: HTTP ${code}"
+          grep -i '^www-authenticate' mcp-check-headers.txt || true
+          head -c 400 mcp-check.txt; echo
+          rm -f mcp-check.txt mcp-check-headers.txt
+          if [ "$code" = "200" ]; then echo "Connector login works."; else echo "::warning::Connector login not accepted (HTTP ${code}). Claude cannot use Jira tools in this run."; fi
+
       - name: Make the work branch
         run: |
           echo "WORK_BRANCH=auto/${STORY_ID}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
